@@ -1,0 +1,55 @@
+# ---------- Data (never commit datasets) ----------
+data/
+datasets/
+raw/
+processed/
+uploads/
+*.csv
+!flags/*.csv        # keep your ingredient flag lists
+!results/*.csv      # keep small results tables
+
+# ---------- Images (skin photos are sensitive) ----------
+*.jpg
+*.jpeg
+*.png
+*.webp
+!docs/**/*.png      # screenshots for the README are fine
+!docs/**/*.jpg
+
+# ---------- Models and generated artifacts ----------
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.pkl
+*.joblib
+*.npy
+*.npz
+embeddings/
+checkpoints/
+wandb/
+runs/
+
+# ---------- Secrets and credentials ----------
+.env
+.env.*
+kaggle.json
+*.key
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# ---------- Jupyter ----------
+.ipynb_checkpoints/
+
+# ---------- OS and editor ----------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
