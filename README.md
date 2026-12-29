@@ -39,3 +39,8 @@ Source: https://github.com/google-research-datasets/scin
 
 Method	Light	Medium-dark	Gap
 Frozen ResNet50 + logistic regression	0.374 [0.336, 0.416]	0.374 [0.312, 0.439]	0 (interval to add)
+
+Method	Light, MST 1-3 (n=693)	Medium-dark, MST 4-10 (n=281)	Gap (light − medium-dark)
+Frozen ResNet50 + logistic regression	0.374 [0.336, 0.416]	0.374 [0.312, 0.439]	0.002 [−0.071, 0.070]
+
+Add one line saying chance level is 0.25, and one line saying the healthy class is weak. Commit this, because it's your baseline row.
