@@ -26,3 +26,16 @@ license terms. (Notes to be added.)
 
 ## Limitations
 To be completed as the project progresses.
+
+## Data
+This project uses the Skin Condition Image Network (SCIN) dataset from
+Google Research, licensed under the SCIN Data Use License.
+Source: https://github.com/google-research-datasets/scin
+
+- Images are not included in this repository.
+- No attempt has been made to re-identify any contributor.
+- This project is not endorsed by Google or Stanford.
+- Labels are dermatologist-assigned retrospectively and are not clinical diagnoses.
+
+Method	Light	Medium-dark	Gap
+Frozen ResNet50 + logistic regression	0.374 [0.336, 0.416]	0.374 [0.312, 0.439]	0 (interval to add)
