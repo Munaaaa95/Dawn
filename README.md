@@ -1,31 +1,29 @@
 # Skin Health App
 
-A skin health app that identifies common skin concerns from a photo, flags
-harmful ingredients from a photo of a product label, and tracks whether a
-mark is fading. Tested to work well across all skin tones.
+A skin health app that aims to identify common skin concerns from a photo, flag
+harmful ingredients from a photo of a product label, and track whether a
+mark is fading. Results are reported separately by skin tone.
 
 > Not medical advice. This is a research and learning project and does not
 > diagnose any condition.
 
 ## Modules
-1. **Concern classifier:** acne, hyperpigmentation, dry/irritated, clear,
-   evaluated separately for each skin tone
-2. **Ingredient checker:** OCR on a product label, flagged against cited
-   regulatory lists
-3. **Progress tracker:** measures changes in a dark mark over time
+1. **Concern classifier:** currently predicts eczema/dermatitis, urticaria,
+   breakouts (acne and folliculitis) and healthy, evaluated separately by skin
+   tone group. Hyperpigmentation and dry skin are goals, not yet covered.
+2. **Ingredient checker:** OCR on a product label, flagged against a short,
+   sourced list (`flags/prohibited.csv`)
+3. **Progress tracker:** measures the contrast between a dark mark and the
+   surrounding skin (early prototype)
 
 ## Status
 - [x] Repo created
-- [ ] Datasets obtained
-- [ ] EDA
-- [ ] Baseline classifier
-
-## Data
-Datasets are not included in this repo. See each source for access and
-license terms. (Notes to be added.)
-
-## Limitations
-To be completed as the project progresses.
+- [x] Datasets obtained
+- [x] EDA
+- [x] Baseline classifier
+- [x] Ingredient checker prototype
+- [ ] Ingredient checker tested end to end on label photos with flagged ingredients
+- [ ] Progress tracker made robust to lighting
 
 ## Data
 This project uses the Skin Condition Image Network (SCIN) dataset from
@@ -35,28 +33,53 @@ Source: https://github.com/google-research-datasets/scin
 - Images are not included in this repository.
 - No attempt has been made to re-identify any contributor.
 - This project is not endorsed by Google or Stanford.
-- Labels are dermatologist-assigned retrospectively and are not clinical diagnoses.
+- Condition labels are dermatologist-assigned retrospectively and are not clinical diagnoses.
+- The healthy class comes from the contributor's own "looks healthy" answer.
 
-Method	Light	Medium-dark	Gap
-Frozen ResNet50 + logistic regression	0.374 [0.336, 0.416]	0.374 [0.312, 0.439]	0 (interval to add)
+## Results
 
-Method	Light, MST 1-3 (n=693)	Medium-dark, MST 4-10 (n=281)	Gap (light − medium-dark)
-Frozen ResNet50 + logistic regression	0.374 [0.336, 0.416]	0.374 [0.312, 0.439]	0.002 [−0.071, 0.070]
+### Concern classifier
+Frozen ResNet50 features with logistic regression, 5-fold cross-validation.
+Values are balanced accuracy with 95% bootstrap intervals.
 
-Add one line saying chance level is 0.25, and one line saying the healthy class is weak. Commit this, because it's your baseline row.
+| Model | Light, MST 1-3 (n=693) | Medium-dark, MST 4-10 (n=281) | Gap (light − medium-dark) |
+|---|---|---|---|
+| Baseline, C=1 | 0.374 [0.336, 0.416] | 0.374 [0.312, 0.439] | 0.002 [-0.071, 0.070] |
+| C=0.002 | 0.410 [0.368, 0.451] | 0.446 [0.380, 0.511] | -0.037 [-0.113, 0.040] |
 
-Model	Light (n=693)	Medium-dark (n=281)	Gap, light minus medium-dark
-Baseline, C=1	0.374 [0.336, 0.416]	0.374 [0.312, 0.439]	0.002 [-0.071, 0.070]
-C=0.002	0.410 [0.368, 0.451]	0.446 [0.380, 0.511]	-0.037 [-0.113, 0.040]
+- Overall balanced accuracy is 0.375 for the baseline and 0.421 with C=0.002.
+- Chance level is 0.25.
+- The healthy class is weak: with C=0.002, recall is 0.16 (light) and 0.22 (medium-dark).
+- C was chosen on the same folds reported here, so 0.421 is slightly optimistic.
 
-Overall balanced accuracy is 0.421.
+### Ingredient checker
+- **Real labels:** 0 false alarms on 7 photos, 6 of which had a readable
+  ingredient panel.
+- **Planted ingredients:** 10 flagged names and misspellings were inserted into
+  the OCR text of the 6 readable labels.
 
-0 false alarms on 7 real product labels
+| Scenario | Exact and fuzzy match only | With substring match |
+|---|---|---|
+| Listed as a separate ingredient | 100% | 100% |
+| Merged into a neighbouring ingredient | 0% | 100% |
 
-7 real labels, 0 false alarms (6 with a readable panel; one excluded as not a panel for the planted tests).
-Planted-ingredient test: separate and merged catch rates, noting the typos were hand-made.
-Known limits: only ingredients printed on the label can be seen, sunscreen labels list actives only, and the OCR reader is English-only.
+The planted test is synthetic: the misspellings are hand-made and the names were
+added after OCR, so it does not measure how well flagged names are read from a photo.
 
+### Progress tracker
+In a simulated lighting test on one photo, contrast ranged from 0.28 to 0.48
+with no change in the mark itself.
 
-The test is synthetic: the typos are hand-made, and the planted ingredients were inserted into real OCR text.
-One failure mode is untested. If OCR glues a short flagged name onto a neighbor with no space at all, the whole-word rule for short names (like calomel) would miss it. Longer names use fuzzy matching and should survive.
+## Limitations
+- **Classifier:** not accurate enough to use. The interval on the skin tone gap
+  is too wide to rule out a real difference, and there are few examples of the
+  darkest skin tones.
+- **Ingredient checker:**
+  - Only ingredients printed on the label can be seen, and sunscreen labels may
+    list actives only.
+  - The flag list covers four substances and their aliases.
+  - The OCR reader is English-only.
+  - Phrases such as "hydroquinone-free" are wrongly flagged.
+  - Short names such as calomel are missed if OCR misreads a character or joins
+    them to a neighbouring word.
+- **Progress tracker:** lighting changes alone can look like fading or darkening.

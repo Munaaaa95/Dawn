@@ -5,15 +5,18 @@ raw/
 processed/
 uploads/
 *.csv
-!flags/*.csv        # keep your ingredient flag lists
-!results/*.csv      # keep small results tables
+# keep your ingredient flag lists
+!flags/*.csv
+# keep small results tables
+!results/*.csv
 
 # ---------- Images (skin photos are sensitive) ----------
 *.jpg
 *.jpeg
 *.png
 *.webp
-!docs/**/*.png      # screenshots for the README are fine
+# screenshots for the README are fine
+!docs/**/*.png
 !docs/**/*.jpg
 
 # ---------- Models and generated artifacts ----------
