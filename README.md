@@ -44,3 +44,19 @@ Method	Light, MST 1-3 (n=693)	Medium-dark, MST 4-10 (n=281)	Gap (light − mediu
 Frozen ResNet50 + logistic regression	0.374 [0.336, 0.416]	0.374 [0.312, 0.439]	0.002 [−0.071, 0.070]
 
 Add one line saying chance level is 0.25, and one line saying the healthy class is weak. Commit this, because it's your baseline row.
+
+Model	Light (n=693)	Medium-dark (n=281)	Gap, light minus medium-dark
+Baseline, C=1	0.374 [0.336, 0.416]	0.374 [0.312, 0.439]	0.002 [-0.071, 0.070]
+C=0.002	0.410 [0.368, 0.451]	0.446 [0.380, 0.511]	-0.037 [-0.113, 0.040]
+
+Overall balanced accuracy is 0.421.
+
+0 false alarms on 7 real product labels
+
+7 real labels, 0 false alarms (6 with a readable panel; one excluded as not a panel for the planted tests).
+Planted-ingredient test: separate and merged catch rates, noting the typos were hand-made.
+Known limits: only ingredients printed on the label can be seen, sunscreen labels list actives only, and the OCR reader is English-only.
+
+
+The test is synthetic: the typos are hand-made, and the planted ingredients were inserted into real OCR text.
+One failure mode is untested. If OCR glues a short flagged name onto a neighbor with no space at all, the whole-word rule for short names (like calomel) would miss it. Longer names use fuzzy matching and should survive.
