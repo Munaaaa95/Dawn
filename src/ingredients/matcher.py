@@ -91,8 +91,10 @@ def check_substring(text, index, partial_cutoff=90, min_fuzzy_len=8):
     for key, row in index.items():
         folded = fold(key)
         if len(key) < min_fuzzy_len:
-            # short names must match as whole words, so "quinol" can't fire inside "quinoline"
-            ok = re.search(rf"(?<![a-z0-9]){re.escape(folded)}(?![a-z0-9])", blob) is not None
+            # "quinol" must be a whole word, so it can't fire inside "quinoline"; 7-letter names
+            # (mercury, calomel) may be joined to a neighbour, as in "aquacalomel"
+            ok = (folded in blob if len(key) >= 7 else
+                  re.search(rf"(?<![a-z0-9]){re.escape(folded)}(?![a-z0-9])", blob) is not None)
             score = 100 if ok else 0
         else:
             score = fuzz.partial_ratio(folded, blob)
@@ -127,13 +129,19 @@ def readability(text, vocab, word_cutoff=85):
     return (known / len(words) if words else 0.0), len(words)
 
 
+# written by vlm_reader.py wherever part of the label could not be read
+UNREADABLE_MARK = re.compile(r"\[\s*unreadable\s*\]", re.IGNORECASE)
+
+
 def scan_label(text, index, vocab, min_readability=0.6, min_words=5):
     """Check a label, and say so when the text is too garbled to trust an empty result."""
+    has_gap = UNREADABLE_MARK.search(text) is not None
+    text = UNREADABLE_MARK.sub(" , ", text)
     hits = check_all(text, index)
     score, n_words = readability(text, vocab)
     if hits:
         status = "flagged"          # always report a match, even on a badly read label
-    elif n_words < min_words or score < min_readability:
+    elif has_gap or n_words < min_words or score < min_readability:
         status = "unreadable"       # ask for a new photo; never treat this as "no flags"
     else:
         status = "no_flags_found"

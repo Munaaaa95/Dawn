@@ -33,6 +33,9 @@ CASES = [
     ("Aqua, Hydro-\nquinone, Urea", {"hydroquinone"}),
     ("Aqua, Hydro- quinone, Urea", {"hydroquinone"}),
     ("Aqua, Calomel- Urea", {"mercury"}),
+    # short names joined to a neighbour
+    ("Aquacalomel, Urea", {"mercury"}),
+    ("Aqua, Mercuryurea", {"mercury"}),
     # plain matches
     ("Aqua, Hydroqinone, Parfum", {"hydroquinone"}),
     ("Aqua Mercurous Chloride Glycerin", {"mercury"}),
@@ -73,6 +76,16 @@ class TestScanLabel(unittest.TestCase):
     def test_empty_or_tiny_text(self):
         self.assertEqual(self.status(""), "unreadable")
         self.assertEqual(self.status("INGREDIENTS: Aqua"), "unreadable")
+
+    def test_marked_gap_is_not_reported_as_clean(self):
+        label = "INGREDIENTS: Aqua, Glycerin, Niacinamide, {}, Cetearyl Alcohol, Dimethicone, Citric Acid"
+        self.assertEqual(self.status(label.format("Urea")), "no_flags_found")
+        for mark in ("[unreadable]", "[Unreadable]", "[ unreadable ]"):
+            with self.subTest(mark=mark):
+                self.assertEqual(self.status(label.format(mark)), "unreadable")
+
+    def test_match_wins_over_marked_gap(self):
+        self.assertEqual(self.status("INGREDIENTS: Aqua, [unreadable], Hydroquinone, Glycerin"), "flagged")
 
     def test_match_wins_over_garbled_text(self):
         self.assertEqual(self.status("Squlane Crcen Dxetecone Cenaryd Hydroquinone Kaonarede"), "flagged")

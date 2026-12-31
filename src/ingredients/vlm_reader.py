@@ -22,6 +22,15 @@ Rules:
 - Reply with the transcription only."""
 
 
+# for packaging checks, which need the text outside the ingredient list
+PROMPT_ALL = """Transcribe all the text printed on this product packaging.
+
+Rules:
+- Copy the text exactly as printed, including spelling mistakes and registration numbers. Do not translate.
+- If part of the text cannot be read, write [unreadable] in its place. Never guess.
+- Reply with the transcription only."""
+
+
 class VLMError(RuntimeError):
     """The model did not return a usable transcription."""
 
@@ -34,7 +43,7 @@ def load_env(path=ROOT / ".env"):
                 os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
 
 
-def read_label(image_path, model=None, timeout=90):
+def read_label(image_path, model=None, timeout=90, prompt=PROMPT):
     """Return {"text", "model", "usage"}; raise VLMError if there is no complete answer."""
     load_env()
     key = os.environ.get("OPENROUTER_API_KEY")
@@ -53,7 +62,7 @@ def read_label(image_path, model=None, timeout=90):
                 "temperature": 0,
                 "max_tokens": 4000,
                 "messages": [{"role": "user", "content": [
-                    {"type": "text", "text": PROMPT},
+                    {"type": "text", "text": prompt},
                     {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}"}},
                 ]}],
             },
