@@ -11,3 +11,4 @@ rapidfuzz
 easyocr
 opencv-python-headless
 google-cloud-storage
+requests

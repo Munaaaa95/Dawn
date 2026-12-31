@@ -1,0 +1,189 @@
+acrylates
+adenosine
+alcohol denat
+allantoin
+aloe barbadensis
+aminomethyl propanol
+aqua
+arbutin
+argania spinosa
+ascorbic acid
+ascorbyl glucoside
+avena sativa
+avobenzone
+azelaic acid
+bakuchiol
+beeswax
+behentrimonium methosulfate
+behenyl alcohol
+bentonite
+benzalkonium chloride
+benzophenone-3
+benzoyl peroxide
+benzyl alcohol
+benzyl benzoate
+benzyl salicylate
+beta-glucan
+betaine
+bht
+butyl methoxydibenzoylmethane
+butylene glycol
+butylparaben
+butyrospermum parkii
+caffeine
+camellia sinensis
+camphor
+caprylic/capric triglyceride
+caprylyl glycol
+carbomer
+carica papaya
+centella asiatica
+cera alba
+ceramide ap
+ceramide eop
+ceramide np
+ceteareth-20
+cetearyl alcohol
+cetearyl olivate
+cetrimonium chloride
+cetyl alcohol
+chamomilla recutita
+chlorphenesin
+cholesterol
+citral
+citric acid
+citronellol
+cocamide mea
+cocamidopropyl betaine
+coco-caprylate
+coco-glucoside
+cocos nucifera
+coumarin
+cyclohexasiloxane
+cyclopentasiloxane
+daucus carota
+decyl glucoside
+diazolidinyl urea
+dimethicone
+dimethiconol
+dipropylene glycol
+disodium edta
+dmdm hydantoin
+ethanol
+ethylhexyl methoxycinnamate
+ethylhexyl palmitate
+ethylhexyl salicylate
+ethylhexylglycerin
+ethylparaben
+eugenol
+faex extract
+fragrance
+geraniol
+glutathione
+glycerin
+glyceryl stearate
+glycolic acid
+glycyrrhiza glabra
+helianthus annuus
+hexanediol
+hexyl cinnamal
+homosalate
+hyaluronic acid
+hydrogenated castor oil
+hydrolyzed collagen
+hydroxyacetophenone
+hydroxyethylcellulose
+imidazolidinyl urea
+iron oxides
+isopropyl alcohol
+isopropyl myristate
+isopropyl palmitate
+kaolin
+kojic acid
+lactic acid
+lanolin
+laureth-7
+limonene
+linalool
+linoleic acid
+magnesium sulfate
+maltodextrin
+mandelic acid
+menthol
+methylchloroisothiazolinone
+methylisothiazolinone
+methylparaben
+mica
+mineral oil
+myristic acid
+niacinamide
+octinoxate
+octisalate
+octocrylene
+olea europaea
+oleic acid
+oxybenzone
+palmitic acid
+panthenol
+paraffin
+paraffinum liquidum
+parfum
+peg-100 stearate
+peg-20 stearate
+pentylene glycol
+petrolatum
+phenoxyethanol
+polyacrylamide
+polysorbate 20
+polysorbate 60
+polysorbate 80
+potassium hydroxide
+potassium sorbate
+propanediol
+propylene glycol
+propylparaben
+prunus amygdalus dulcis
+retinol
+retinyl palmitate
+ricinus communis
+rosa canina
+salicylic acid
+shea butter
+silica
+simmondsia chinensis
+sodium ascorbyl phosphate
+sodium benzoate
+sodium chloride
+sodium citrate
+sodium cocoate
+sodium cocoyl isethionate
+sodium hyaluronate
+sodium hydroxide
+sodium lactate
+sodium laureth sulfate
+sodium lauryl sulfate
+sodium palm kernelate
+sodium palmate
+sodium pca
+sorbic acid
+sorbitan olivate
+sorbitan stearate
+sorbitol
+squalane
+stearic acid
+stearyl alcohol
+sulfur
+talc
+tetrasodium edta
+theobroma cacao
+titanium dioxide
+tocopherol
+tocopheryl acetate
+tranexamic acid
+trehalose
+triethanolamine
+urea
+water
+xanthan gum
+zinc oxide
+zinc pca

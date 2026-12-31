@@ -22,7 +22,8 @@ mark is fading. Results are reported separately by skin tone.
 - [x] EDA
 - [x] Baseline classifier
 - [x] Ingredient checker prototype
-- [ ] Ingredient checker tested end to end on label photos with flagged ingredients
+- [x] Ingredient checker tested end to end on synthetic label images
+- [ ] Ingredient checker tested on real photos of labels with flagged ingredients
 - [ ] Progress tracker made robust to lighting
 
 ## Data
@@ -53,10 +54,10 @@ Values are balanced accuracy with 95% bootstrap intervals.
 - C was chosen on the same folds reported here, so 0.421 is slightly optimistic.
 
 ### Ingredient checker
-- **Real labels:** 0 false alarms on 7 photos, 6 of which had a readable
-  ingredient panel.
+- **Real labels:** 0 false alarms on 7 photos. OCR read only 2 of them well enough
+  to pass the readability check, so this is weak evidence.
 - **Planted ingredients:** 10 flagged names and misspellings were inserted into
-  the OCR text of the 6 readable labels.
+  the OCR text of 6 real labels.
 
 | Scenario | Exact and fuzzy match only | With substring match |
 |---|---|---|
@@ -65,6 +66,20 @@ Values are balanced accuracy with 95% bootstrap intervals.
 
 The planted test is synthetic: the misspellings are hand-made and the names were
 added after OCR, so it does not measure how well flagged names are read from a photo.
+
+**End to end:** 40 synthetic label images, 20 with a flagged ingredient, were run
+through OCR and then the matcher.
+
+| Result | With a flagged ingredient (20) | Clean (20) |
+|---|---|---|
+| Flagged | 16 | 0 |
+| Unreadable, retake photo | 3 | 4 |
+| No flags found | 1 | 16 |
+
+A label counts as unreadable when under 60% of the longer words in its ingredient
+list resemble known ingredient words (`flags/common_ingredients.txt`). That
+threshold was chosen on these same images, which use one clean font, so it still
+needs testing on new photos.
 
 ### Progress tracker
 In a simulated lighting test on one photo, contrast ranged from 0.28 to 0.48
@@ -79,7 +94,7 @@ with no change in the mark itself.
     list actives only.
   - The flag list covers four substances and their aliases.
   - The OCR reader is English-only.
-  - Phrases such as "hydroquinone-free" are wrongly flagged.
-  - Short names such as calomel are missed if OCR misreads a character or joins
-    them to a neighbouring word.
+  - EasyOCR often fails on curved, dim or small print. The app should then ask for
+    a new photo, but a label that is mostly readable can still hide a garbled name.
+  - Short names such as calomel are missed if OCR joins them to a neighbouring word.
 - **Progress tracker:** lighting changes alone can look like fading or darkening.

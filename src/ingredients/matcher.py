@@ -61,16 +61,41 @@ def check(text: str, index: dict, cutoff: int = 90):
     return hits
 
 
+# characters OCR often confuses; applied to both the flag names and the label text
+LOOKALIKES = str.maketrans({"1": "l", "i": "l", "0": "o", "5": "s"})
+
+
+def fold(s: str) -> str:
+    return normalize(s).translate(LOOKALIKES)
+
+
+def strip_free_claims(text, index):
+    """Remove claims like "hydroquinone-free" or "contains no mercury".
+
+    Only the claim is removed, so the same name in the ingredient list still flags.
+    Unclear wording is left in: a false alarm is safer than a missed ingredient.
+    """
+    names = sorted(index, key=len, reverse=True)
+    name = "(?:" + "|".join(re.escape(n).replace(r"\ ", r"\s+") for n in names) + ")"
+    several = rf"{name}(?:\s*(?:and|or|&|/)\s*{name})*"
+    before = rf"\b(?:free\s+(?:from|of)|without|no)\s+{several}(?![a-z0-9])"
+    after = rf"(?<![a-z0-9]){name}(?:-\s?free\b|[ \t]+free\b(?=\s*(?:[.,;:!\n]|$)))"
+    return re.sub(rf"(?i){before}|{after}", " , ", text)
+
+
 def check_substring(text, index, partial_cutoff=90, min_fuzzy_len=8):
-    blob = normalize(text)
+    # search the text as printed, and again with words split by a line-end hyphen rejoined
+    rejoined = re.sub(r"(?<=[A-Za-z])-\s+(?=[A-Za-z])", "", text)
+    blob = fold(text + " , " + rejoined)
     hits = []
     for key, row in index.items():
+        folded = fold(key)
         if len(key) < min_fuzzy_len:
             # short names must match as whole words, so "quinol" can't fire inside "quinoline"
-            ok = re.search(rf"(?<![a-z0-9]){re.escape(key)}(?![a-z0-9])", blob) is not None
+            ok = re.search(rf"(?<![a-z0-9]){re.escape(folded)}(?![a-z0-9])", blob) is not None
             score = 100 if ok else 0
         else:
-            score = fuzz.partial_ratio(key, blob)
+            score = fuzz.partial_ratio(folded, blob)
             ok = score >= partial_cutoff
         if ok:
             hits.append({"found": key, "flag": row["ingredient"], "tier": row["tier"],
@@ -79,9 +104,37 @@ def check_substring(text, index, partial_cutoff=90, min_fuzzy_len=8):
 
 
 def check_all(text, index):
+    text = strip_free_claims(text, index)
     seen, out = set(), []
     for h in check(text, index) + check_substring(text, index):
         if h["flag"] not in seen:
             seen.add(h["flag"])
             out.append(h)
     return out
+
+
+def load_vocab(path):
+    """Words of 4+ letters from a list of common ingredient names, one name per line."""
+    with open(path, encoding="utf-8") as f:
+        return sorted({w for line in f for w in fold(line).split() if len(w) >= 4})
+
+
+def readability(text, vocab, word_cutoff=85):
+    """Share of longer words in the ingredient block that look like known ingredient words."""
+    words = [w for w in fold(extract_block(text)).split() if len(w) >= 4]
+    known = sum(process.extractOne(w, vocab, scorer=fuzz.ratio, score_cutoff=word_cutoff) is not None
+                for w in words)
+    return (known / len(words) if words else 0.0), len(words)
+
+
+def scan_label(text, index, vocab, min_readability=0.6, min_words=5):
+    """Check a label, and say so when the text is too garbled to trust an empty result."""
+    hits = check_all(text, index)
+    score, n_words = readability(text, vocab)
+    if hits:
+        status = "flagged"          # always report a match, even on a badly read label
+    elif n_words < min_words or score < min_readability:
+        status = "unreadable"       # ask for a new photo; never treat this as "no flags"
+    else:
+        status = "no_flags_found"
+    return {"status": status, "readability": round(score, 2), "hits": hits}
