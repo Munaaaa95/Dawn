@@ -102,6 +102,23 @@ export function PhotoInput({ file, onFile, label, hint, mirror, children }) {
   );
 }
 
+/** The side of the page that always holds the next step: the form, then progress, then the result. */
+export function Panel({ stage, children }) {
+  const box = useRef(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (stage === "form") return;
+    box.current.focus({ preventScroll: true });
+    if (window.matchMedia("(max-width: 860px)").matches) box.current.scrollIntoView({ block: "start" });
+  }, [stage]);
+  return <section className={`panel ${stage}`} ref={box} tabIndex={-1} aria-live="polite">{children}</section>;
+}
+export const stageOf = ({ busy, data }) => (busy ? "busy" : data ? "result" : "form");
+
 export const Problem = ({ children }) => (children ? <p className="problem" role="alert">{children}</p> : null);
 
 export const Busy = ({ children }) => (

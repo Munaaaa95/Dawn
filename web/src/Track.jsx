@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Busy, PhotoInput, Problem, send, useRequest } from "./shared.jsx";
+import { Busy, Panel, PhotoInput, Problem, send, stageOf, useRequest } from "./shared.jsx";
 
 const STORE = "dawn.scores";
 const load = () => {
@@ -109,28 +109,30 @@ function History({ scores, onDelete }) {
     };
   }, [rows]);
 
-  if (!rows.length) return null;
+  if (!rows.length)
+    return (
+      <div className="none">
+        <h2>No scores yet</h2>
+        <p>Measure a mark and save its score. Your progress will build up here.</p>
+        <a className="main" href="#/track">Measure a mark</a>
+      </div>
+    );
   const [title, text] = trend ? trendText(trend) : ["", ""];
   return (
-    <section className="history">
-      <div className="history-head">
-        <h2>{mark}</h2>
-        {marks.length > 1 && (
-          <label>
-            Show{" "}
-            <select value={mark} onChange={(e) => setChosen(e.target.value)}>
-              {marks.map((m) => <option key={m}>{m}</option>)}
-            </select>
-          </label>
-        )}
-      </div>
-      <div className="split">
-        <div>
+    <div className="progress">
+      {marks.length > 1 && (
+        <div className="marks" role="group" aria-label="Choose a mark">
+          {marks.map((m) => <button key={m} aria-pressed={m === mark} onClick={() => setChosen(m)}>{m}</button>)}
+        </div>
+      )}
+      <div className="progress-grid">
+        <section className="record">
+          <h2>{mark}</h2>
           <p className="fine">How much darker the mark is than the skin around it</p>
           <Chart rows={rows} />
-        </div>
-        <div>
-          <div aria-live="polite">
+        </section>
+        <section>
+          <div aria-live="polite" className="trend">
             <Problem>{error}</Problem>
             {trend && <><h3>{title}</h3><p>{text}</p></>}
           </div>
@@ -143,21 +145,22 @@ function History({ scores, onDelete }) {
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       </div>
-    </section>
+    </div>
   );
 }
 
-export default function Track() {
+export default function Track({ view }) {
+  const progress = view === "progress";
   const [file, setFile] = useState(null);
   const [spot, setSpot] = useState(null);
   const [radius, setRadius] = useState(0.04);
   const [scores, setScores] = useState(load);
   const [mark, setMark] = useState(() => load().at(-1)?.mark || "");
   const [date, setDate] = useState(today);
-  const [saved, setSaved] = useState(false);
-  const { busy, data, error, run, reset } = useRequest();
+  const request = useRequest();
+  const { busy, data, error, run, reset } = request;
 
   const store = (next) => {
     localStorage.setItem(STORE, JSON.stringify(next));
@@ -165,7 +168,6 @@ export default function Track() {
   };
   const change = (set) => (v) => {
     set(v);
-    setSaved(false);
     reset();
   };
   const submit = () => {
@@ -174,56 +176,60 @@ export default function Track() {
     body.append("x", spot.x);
     body.append("y", spot.y);
     body.append("radius", radius);
-    setSaved(false);
     run("track/score", body);
   };
   const save = (e) => {
     e.preventDefault();
     store([...scores, { id: crypto.randomUUID(), mark: mark.trim(), date, contrast: data.contrast }]);
-    setSaved(true);
+    setFile(null);
+    setSpot(null);
+    setDate(today());
+    reset();
+    window.location.hash = "#/track/progress";
   };
 
   return (
     <>
       <div className="head">
         <h1>Is this mark fading?</h1>
-        <p>Tap a dark mark to measure it against the skin around it. Come back every week or so.</p>
+        <p>Measure a dark mark against the skin around it, then come back every week or so.</p>
       </div>
-      <div className="split">
-        <section>
-          <PhotoInput
-            file={file}
-            onFile={(f) => {
-              change(setFile)(f);
-              setSpot(null);
-            }}
-            label="Show Dawn the mark"
-            hint="Close up, with clear skin all around it"
-          >
-            {(url) => <Picker url={url} spot={spot} radius={radius} outline={data?.outline} onSpot={change(setSpot)} />}
-          </PhotoInput>
-          {file && (
-            <label className="field">
-              Circle size
-              <span className="fine">{spot ? "The circle should just cover the mark." : "First, tap the mark in your photo."}</span>
-              <input type="range" min="0.01" max="0.2" step="0.005" value={radius} onChange={(e) => change(setRadius)(Number(e.target.value))} />
-            </label>
-          )}
-          <button className="main" disabled={!spot || busy} onClick={submit}>Measure mark</button>
-          <p className="fine">Your photo is not saved. Scores stay in this browser.</p>
-        </section>
-        <section className="result" aria-live="polite">
-          {busy && <Busy>Measuring the mark.</Busy>}
-          <Problem>{error}</Problem>
-          {data?.status === "ok" && (
-            <>
-              <p className="lead">Compared with the skin around it, this mark is</p>
-              <p className="big">{pct(data.contrast)} <span>darker</span></p>
-              <p>Check that the outline sits on the mark. If it does not, tap again or change the circle size.</p>
-              {saved ? (
-                <p className="saved">Saved. See your progress below.</p>
-              ) : (
-                <form onSubmit={save} className="save">
+      <nav className="tabs" aria-label="Mark tracker">
+        <a href="#/track" aria-current={progress ? undefined : "page"}>Measure</a>
+        <a href="#/track/progress" aria-current={progress ? "page" : undefined}>Progress</a>
+      </nav>
+      {progress ? (
+        <History scores={scores} onDelete={(id) => store(scores.filter((s) => s.id !== id))} />
+      ) : (
+        <div className="work">
+          <div>
+            <PhotoInput
+              file={file}
+              onFile={(f) => {
+                change(setFile)(f);
+                setSpot(null);
+              }}
+              label="Show Dawn the mark"
+              hint="Close up, with clear skin all around it"
+            >
+              {(url) => <Picker url={url} spot={spot} radius={radius} outline={data?.outline} onSpot={change(setSpot)} />}
+            </PhotoInput>
+            {file && (
+              <label className="field">
+                Circle size
+                <span className="fine">{spot ? "The circle should just cover the mark." : "First, tap the mark in your photo."}</span>
+                <input type="range" min="0.01" max="0.2" step="0.005" value={radius} onChange={(e) => change(setRadius)(Number(e.target.value))} />
+              </label>
+            )}
+          </div>
+          <Panel stage={stageOf(request)}>
+            {busy && <Busy>Measuring the mark.</Busy>}
+            {data?.status === "ok" && (
+              <>
+                <p className="lead">Compared with the skin around it, this mark is</p>
+                <p className="big">{pct(data.contrast)} <span>darker</span></p>
+                <p>Check that the outline sits on the mark. If it does not, tap again or change the circle size.</p>
+                <form onSubmit={save}>
                   <label className="field">
                     Name this mark
                     <input required maxLength={40} pattern=".*\S.*" list="marks" placeholder="Left cheek" value={mark} onChange={(e) => setMark(e.target.value)} />
@@ -235,26 +241,30 @@ export default function Track() {
                   </label>
                   <button className="main">Save score</button>
                 </form>
-              )}
-            </>
-          )}
-          {data && data.status !== "ok" && (
-            <>
-              <h2>{data.status === "retake" ? "Please retake the photo" : "No distinct mark here"}</h2>
-              <p>{data.status === "retake" ? data.reason : "The spot is too close in colour to the skin around it. Try tapping the darkest part or making the circle smaller."}</p>
-            </>
-          )}
-          <aside className="care">
-            <h3>For scores you can compare</h3>
-            <ul>
-              <li>Use the same phone, distance and angle each time.</li>
-              <li>Choose soft, even light. Avoid flash and direct sun.</li>
-              <li>Keep the photo in focus, with bare skin around the mark.</li>
-            </ul>
-          </aside>
-        </section>
-      </div>
-      <History scores={scores} onDelete={(id) => store(scores.filter((s) => s.id !== id))} />
+              </>
+            )}
+            {data && data.status !== "ok" && (
+              <>
+                <h2>{data.status === "retake" ? "Please retake the photo" : "No distinct mark here"}</h2>
+                <p>{data.status === "retake" ? data.reason : "The spot is too close in colour to the skin around it. Try tapping the darkest part or making the circle smaller."}</p>
+              </>
+            )}
+            {!busy && !data && (
+              <>
+                <h2>For scores you can compare</h2>
+                <ul className="tips">
+                  <li>Use the same phone, distance and angle each time.</li>
+                  <li>Choose soft, even light. Avoid flash and direct sun.</li>
+                  <li>Keep the photo in focus, with bare skin around the mark.</li>
+                </ul>
+                <Problem>{error}</Problem>
+                <button className="main" disabled={!spot} onClick={submit}>Measure mark</button>
+                <p className="fine">Your photo is not saved. Scores stay in this browser.</p>
+              </>
+            )}
+          </Panel>
+        </div>
+      )}
     </>
   );
 }

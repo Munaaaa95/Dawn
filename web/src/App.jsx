@@ -4,19 +4,20 @@ import Home from "./Home.jsx";
 import Product from "./Product.jsx";
 import Track from "./Track.jsx";
 
-const PAGES = {
-  analyse: ["Analyse", Analyse],
-  product: ["Check a product", Product],
-  track: ["Track", Track],
+// each tool is its own section: a name, a page and a colour
+const SECTIONS = {
+  analyse: ["Skin check", Analyse, "rose"],
+  product: ["Product check", Product, "peach"],
+  track: ["Mark tracker", Track, "lilac"],
 };
-const current = () => window.location.hash.replace(/^#\/?/, "");
+const current = () => window.location.hash.replace(/^#\/?/, "").split("/");
 
 export default function App() {
-  const [page, setPage] = useState(current);
+  const [[page, view], setPlace] = useState(current);
   const main = useRef(null);
   useEffect(() => {
     const go = () => {
-      setPage(current());
+      setPlace(current());
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
     };
@@ -24,33 +25,26 @@ export default function App() {
     return () => window.removeEventListener("hashchange", go);
   }, []);
 
-  const [title, Page] = PAGES[page] || [null, Home];
+  const [name, Page, tone] = SECTIONS[page] || [null, Home];
   useEffect(() => {
-    document.title = title ? `${title} | Dawn` : "Dawn";
-  }, [title]);
+    document.title = name ? `${name} | Dawn` : "Dawn";
+  }, [name]);
 
   return (
-    <>
-      <header className="top">
-        <a className="brand" href="#/" aria-label="Dawn, home">
-          <img src="/icon.svg" alt="" width="30" height="30" />
-          Dawn
-        </a>
-        <nav aria-label="Main">
-          {Object.entries(PAGES).map(([key, [label]]) => (
-            <a key={key} href={`#/${key}`} aria-current={page === key ? "page" : undefined}>
-              {label}
-            </a>
-          ))}
-        </nav>
-      </header>
+    <div className={`page ${name ? `tool ${tone}` : "home"}`}>
       <main ref={main} tabIndex={-1}>
-        <Page />
+        {name && (
+          <a className="leave" href="#/">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" /></svg>
+            All tools
+          </a>
+        )}
+        <Page view={view} />
       </main>
       <footer>
         <strong>Not medical advice.</strong> Dawn is a research and learning project. It cannot diagnose anything and has
         not been clinically tested. If something worries you, see a doctor or pharmacist.
       </footer>
-    </>
+    </div>
   );
 }

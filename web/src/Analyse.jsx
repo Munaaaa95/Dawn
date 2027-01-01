@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Busy, PhotoInput, Problem, SeeSomeone, useRequest } from "./shared.jsx";
+import { Busy, Panel, PhotoInput, Problem, SeeSomeone, stageOf, useRequest } from "./shared.jsx";
 
 const NAMES = {
   eczema_dermatitis: ["Eczema or dermatitis", "Often dry, itchy or irritated patches."],
@@ -43,7 +43,12 @@ function Result({ data }) {
 
 export default function Analyse() {
   const [file, setFile] = useState(null);
-  const { busy, data, error, run, reset } = useRequest();
+  const request = useRequest();
+  const { busy, data, error, run, reset } = request;
+  const change = (f) => {
+    setFile(f);
+    reset();
+  };
   const submit = () => {
     const body = new FormData();
     body.append("photo", file);
@@ -55,28 +60,32 @@ export default function Analyse() {
         <h1>What does this look like?</h1>
         <p>Dawn knows only eczema or dermatitis, hives and breakouts. Anything else may be missed or mislabelled.</p>
       </div>
-      <div className="split">
-        <section>
-          <PhotoInput
-            file={file}
-            onFile={(f) => {
-              setFile(f);
-              reset();
-            }}
-            label="Show Dawn your skin"
-            hint="A clear close-up of the skin, in even light"
-          />
-          <button className="main" disabled={!file || busy} onClick={submit}>Analyse photo</button>
-          <p className="fine">Your photo is checked by this app and is not saved.</p>
-        </section>
-        <section className="result" aria-live="polite">
+      <div className="work">
+        <PhotoInput file={file} onFile={change} label="Show Dawn your skin" hint="A clear close-up, in even light" />
+        <Panel stage={stageOf(request)}>
           {busy && <Busy>Looking at your photo. The first one can take a little longer.</Busy>}
-          <Problem>{error}</Problem>
-          {data && <Result data={data} />}
-          {!busy && !data && !error && <p className="wait">Your result will appear here.</p>}
-          <SeeSomeone />
-        </section>
+          {data && (
+            <>
+              <Result data={data} />
+              <button className="second" onClick={() => change(null)}>Check another photo</button>
+            </>
+          )}
+          {!busy && !data && (
+            <>
+              <h2>For a useful answer</h2>
+              <ul className="tips">
+                <li>Fill most of the photo with the area you are asking about.</li>
+                <li>Use soft daylight, without flash.</li>
+                <li>Keep it sharp, and leave out your face if you can.</li>
+              </ul>
+              <Problem>{error}</Problem>
+              <button className="main" disabled={!file} onClick={submit}>Analyse photo</button>
+              <p className="fine">Your photo is checked by this app and is not saved.</p>
+            </>
+          )}
+        </Panel>
       </div>
+      <SeeSomeone />
     </>
   );
 }

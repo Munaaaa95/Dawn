@@ -1,54 +1,114 @@
-const dots = [1, 0.72, 0.48, 0.28, 0.12];
+import { useRef, useState } from "react";
+import Dots from "./Dots.jsx";
+import { useLiquid } from "./liquid.js";
 
-const Skin = () => (
-  <svg viewBox="0 0 200 120" aria-hidden="true">
-    <circle cx="100" cy="60" r="46" className="a-fill" />
-    <circle cx="112" cy="52" r="9" className="a-mark" />
-    <circle cx="112" cy="52" r="20" className="a-line" strokeDasharray="5 5" />
-  </svg>
+const Corners = () => <span className="corners" aria-hidden="true" />;
+
+// drawn examples, not real photos
+const SkinArt = () => (
+  <div className="art skin" aria-hidden="true">
+    <i className="mark" />
+    <span className="spot"><Corners />Area to check</span>
+  </div>
 );
-const Label = () => (
-  <svg viewBox="0 0 200 120" aria-hidden="true">
-    <path d="M66 14h68l-7 80H73z" className="a-fill" />
-    <rect x="80" y="96" width="40" height="14" rx="3" className="a-mark" />
-    <path d="M82 34h36M82 46h30M82 70h24" className="a-soft" />
-    <path d="M82 58h36" className="a-line" />
-  </svg>
+const LabelArt = () => (
+  <div className="art label" aria-hidden="true">
+    <div className="tube">
+      <b>Ingredients</b>
+      <span>Aqua, Glycerin,</span>
+      <span>Cetearyl Alcohol,</span>
+      <span><mark>Hydroquinone,</mark></span>
+      <span>Dimethicone, Parfum</span>
+    </div>
+  </div>
 );
-const Fade = () => (
-  <svg viewBox="0 0 200 120" aria-hidden="true">
-    {dots.map((o, i) => (
-      <g key={o}>
-        <circle cx={28 + i * 36} cy="60" r="16" className="a-fill" />
-        <circle cx={28 + i * 36} cy="60" r="8" className="a-mark" opacity={o} />
-      </g>
+const FadeArt = () => (
+  <div className="art fade" aria-hidden="true">
+    {[["Week 1", 0.85], ["Week 4", 0.55], ["Week 8", 0.28]].map(([w, o]) => (
+      <div key={w}><span><i style={{ opacity: o }} /></span>{w}</div>
     ))}
-  </svg>
+  </div>
+);
+
+const AnswerArt = () => (
+  <div className="art skin" aria-hidden="true">
+    <div className="answer">
+      <b>Not sure</b>
+      <span>Dawn could not match this photo with enough confidence. A closer photo in soft daylight may help.</span>
+    </div>
+  </div>
 );
 
 const TOOLS = [
-  ["analyse", "pink", Skin, "What does this look like?", "Compare a photo with three common concerns: eczema or dermatitis, hives, and breakouts.", "Analyse a photo"],
-  ["product", "beige", Label, "What is in this product?", "Photograph the ingredient list to look for mercury, hydroquinone and strong steroids.", "Check a product"],
-  ["track", "grey", Fade, "Is this mark fading?", "Tap a dark mark every week or so and see whether it is getting lighter.", "Track a mark"],
+  ["analyse", SkinArt, "Skin check", "Compare a photo with eczema or dermatitis, hives and breakouts."],
+  ["product", LabelArt, "Product check", "Look for mercury, hydroquinone and strong steroids on a label."],
+  ["track", FadeArt, "Mark tracker", "Measure a dark mark over time and see whether it is fading."],
 ];
 
+const STEPS = [
+  ["Photo", "Take a photo with your camera, or upload one you already have.", SkinArt],
+  ["Check", "Dawn looks at the skin, reads the label, or measures the mark.", LabelArt],
+  ["Answer", "You get a plain answer. When Dawn is not sure, it tells you.", AnswerArt],
+];
+
+function How() {
+  const [step, setStep] = useState(0);
+  const Art = STEPS[step][2];
+  return (
+    <section className="how">
+      <div>
+        <h2>How Dawn works</h2>
+        <div className="steps" role="group" aria-label="Steps">
+          {STEPS.map(([name], i) => (
+            <button key={name} aria-pressed={i === step} onClick={() => setStep(i)}>{name}</button>
+          ))}
+        </div>
+        <p aria-live="polite">{STEPS[step][1]}</p>
+      </div>
+      <Art />
+    </section>
+  );
+}
+
 export default function Home() {
+  const plain = useRef(null);
+  useLiquid(plain, { rim: 14, strength: 30, blur: 2 });
   return (
     <>
-      <div className="intro">
-        <h1>Get to know your skin, one photo at a time.</h1>
-        <p>Three simple tools that tell you what they can see, and say so when they are not sure.</p>
-      </div>
-      <div className="tools">
-        {TOOLS.map(([href, tone, Art, title, text, action]) => (
-          <a key={href} href={`#/${href}`} className={`tool ${tone}`}>
-            <Art />
-            <h2>{title}</h2>
-            <p>{text}</p>
-            <span className="go">{action}</span>
-          </a>
-        ))}
-      </div>
+      <section className="hero">
+        <Dots />
+        <div className="brand"><img src="/icon.svg" alt="" width="36" height="36" />Dawn</div>
+        <h1>Understand your skin, one photo at a time</h1>
+        <p>Check a skin concern, see what is in a product, and follow a mark as it changes.</p>
+        <div className="row">
+          <a className="button" href="#/analyse">Check your skin</a>
+          <a ref={plain} className="button plain" href="#/product">Check a product</a>
+        </div>
+      </section>
+      <section className="tools">
+        <h2>Choose a tool</h2>
+        <div className="cards">
+          {TOOLS.map(([href, Art, title, text]) => (
+            <a key={href} href={`#/${href}`}>
+              <div>
+                <h3>{title}</h3>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7" /></svg>
+                <p>{text}</p>
+              </div>
+              <Art />
+            </a>
+          ))}
+        </div>
+      </section>
+      <How />
+      <section className="limits">
+        <h2>Clear about its limits</h2>
+        <p>
+          Dawn is a learning project and often gets things wrong. It knows three skin concerns and looks for four
+          harmful substances. A result is a starting point for a conversation with a doctor or pharmacist, never a
+          replacement for one.
+        </p>
+      </section>
     </>
   );
 }

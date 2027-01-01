@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Camera from "./Camera.jsx";
-import { Busy, PhotoInput, Problem, useRequest } from "./shared.jsx";
+import { Busy, Panel, PhotoInput, Problem, stageOf, useRequest } from "./shared.jsx";
 
 const TITLES = {
   flagged: "Flagged ingredient found",
@@ -65,14 +65,21 @@ export default function Product() {
   const [packCamera, setPackCamera] = useState(false);
   const [avoid, setAvoid] = useState(() => localStorage.getItem(AVOID) || "");
   const [offline, setOffline] = useState(false);
-  const { busy, data, error, run, reset } = useRequest();
+  const request = useRequest();
+  const { busy, data, error, run, reset } = request;
 
   const addPack = (files) => {
     setPack([...pack, ...files].slice(0, 4));
     setPackCamera(false);
     reset();
   };
+  const restart = () => {
+    setFile(null);
+    setPack([]);
+    reset();
+  };
   const submit = () => {
+    setPackCamera(false);
     localStorage.setItem(AVOID, avoid);
     const body = new FormData();
     body.append("photo", file);
@@ -88,70 +95,79 @@ export default function Product() {
         <h1>What is in this product?</h1>
         <p>Dawn looks for mercury, hydroquinone, clobetasol and betamethasone, plus anything you want to avoid.</p>
       </div>
-      <div className="split">
-        <section>
-          <PhotoInput
-            file={file}
-            onFile={(f) => {
-              setFile(f);
-              reset();
-            }}
-            label="Show Dawn the ingredient list"
-            mirror={false}
-            hint="Hold it flat and get close enough to read"
-          />
-          <label className="field">
-            Ingredients you avoid
-            <input value={avoid} maxLength={500} placeholder="fragrance, lanolin" onChange={(e) => setAvoid(e.target.value)} />
-          </label>
-          <div className="field" role="group" aria-label="Rest of the pack">
-            Rest of the pack (optional)
-            <span className="fine">Adds a check for a NAFDAC number and safety wording. Up to 4 photos.</span>
-            {packCamera ? (
-              <Camera mirror={false} onPhoto={(f) => addPack([f])} onClose={() => setPackCamera(false)} />
-            ) : (
-              pack.length < 4 && (
-                <div className="actions left">
-                  <input
-                    id="pack"
-                    className="hidden-input"
-                    type="file"
-                    multiple
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => {
-                      addPack([...e.target.files]);
-                      e.target.value = "";
-                    }}
-                  />
-                  <label htmlFor="pack" className="pick">Upload photos</label>
-                  <button type="button" className="pick" onClick={() => setPackCamera(true)}>Use camera</button>
-                </div>
-              )
-            )}
-            {pack.length > 0 && (
-              <span className="fine" role="status">
-                {pack.length} of 4 added.{" "}
-                <button type="button" className="text" onClick={() => { setPack([]); reset(); }}>Remove all</button>
-              </span>
-            )}
-          </div>
-          <label className="check">
-            <input type="checkbox" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
-            Keep my photos in this app (slower and less accurate)
-          </label>
-          <button className="main" disabled={!file || busy} onClick={submit}>Check ingredients</button>
-          <p className="fine">
-            {offline
-              ? "Your photos stay in this app and are not saved."
-              : "To read the label, your photos are sent to OpenRouter, an outside AI service. Leave faces and personal details out of the picture."}
-          </p>
-        </section>
-        <section className="result" aria-live="polite">
+      <div className="work">
+        <PhotoInput
+          file={file}
+          onFile={(f) => {
+            setFile(f);
+            reset();
+          }}
+          label="Show Dawn the ingredient list"
+          hint="Hold it flat and get close enough to read"
+          mirror={false}
+        />
+        <Panel stage={stageOf(request)}>
           {busy && <Busy>Reading the label. This can take up to a minute when the reader is busy.</Busy>}
-          <Problem>{error}</Problem>
-          {data && <Result data={data} />}
-          {!busy && !data && !error && <p className="wait">Your result will appear here.</p>}
-        </section>
+          {data && (
+            <>
+              <Result data={data} />
+              <div className="row">
+                <button className="second" onClick={restart}>Check another product</button>
+                <button className="second" onClick={reset}>Change details</button>
+              </div>
+            </>
+          )}
+          {!busy && !data && (
+            <>
+              <label className="field">
+                Ingredients you avoid
+                <input value={avoid} maxLength={500} placeholder="fragrance, lanolin" onChange={(e) => setAvoid(e.target.value)} />
+              </label>
+              <div className="field" role="group" aria-label="Rest of the pack">
+                Rest of the pack (optional)
+                <span className="fine">Adds a check for a NAFDAC number and safety wording. Up to 4 photos.</span>
+                {packCamera ? (
+                  <Camera mirror={false} onPhoto={(f) => addPack([f])} onClose={() => setPackCamera(false)} />
+                ) : (
+                  pack.length < 4 && (
+                    <div className="actions left">
+                      <input
+                        id="pack"
+                        className="hidden-input"
+                        type="file"
+                        multiple
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => {
+                          addPack([...e.target.files]);
+                          e.target.value = "";
+                        }}
+                      />
+                      <label htmlFor="pack" className="pick">Upload photos</label>
+                      <button type="button" className="pick" onClick={() => setPackCamera(true)}>Use camera</button>
+                    </div>
+                  )
+                )}
+                {pack.length > 0 && (
+                  <span className="fine" role="status">
+                    {pack.length} of 4 added.{" "}
+                    <button type="button" className="text" onClick={() => { setPack([]); reset(); }}>Remove all</button>
+                  </span>
+                )}
+              </div>
+              <label className="check">
+                <input type="checkbox" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
+                Keep my photos in this app (slower and less accurate)
+              </label>
+              <Problem>{error}</Problem>
+              <button className="main" disabled={!file} onClick={submit}>Check ingredients</button>
+              <p className="fine">
+                {offline
+                  ? "Your photos stay in this app and are not saved."
+                  : "To read the label, your photos are sent to OpenRouter, an outside AI service. Leave faces and personal details out of the picture."}
+              </p>
+            </>
+          )}
+        </Panel>
       </div>
     </>
   );
