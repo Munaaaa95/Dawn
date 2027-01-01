@@ -197,7 +197,7 @@ export default function Track() {
               change(setFile)(f);
               setSpot(null);
             }}
-            label="Choose a photo of the mark"
+            label="Show Dawn the mark"
             hint="Close up, with clear skin all around it"
           >
             {(url) => <Picker url={url} spot={spot} radius={radius} outline={data?.outline} onSpot={change(setSpot)} />}

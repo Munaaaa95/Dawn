@@ -63,13 +63,21 @@ nav a[aria-current] { color: var(--rose-dark); background: var(--pink); }
 .photo.over { outline: 3px dashed var(--rose); outline-offset: -8px; }
 .photo > img { width: 100%; max-height: 520px; object-fit: contain; }
 .hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.photo:has(.hidden-input:focus-visible) { outline: 3px solid var(--rose); outline-offset: 3px; }
-.photo label { cursor: pointer; }
-.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 300px; padding: 24px; text-align: center; color: var(--quiet); }
-.pick { padding: 12px 20px; border-radius: 12px; background: var(--white); color: var(--rose-dark); font-weight: 640; }
-.empty:hover .pick { background: var(--pink); }
-.change { display: block; padding: 14px; text-align: center; font-weight: 580; color: var(--rose-dark); }
-.change:hover { text-decoration: underline; }
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 300px; padding: 24px; text-align: center; color: var(--quiet); }
+.empty strong { font-size: 1.15rem; color: var(--text); }
+.actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px; }
+.actions.left { justify-content: flex-start; padding: 4px 0; }
+.pick { padding: 12px 20px; border: 1px solid var(--beige-deep); border-radius: 12px; background: var(--white); color: var(--rose-dark); font-weight: 640; cursor: pointer; }
+.pick:hover { background: var(--pink); }
+.pick.solid { border-color: var(--rose); background: var(--rose); color: var(--white); }
+.pick.solid:hover { background: var(--rose-dark); }
+.pick:disabled { border-color: var(--grey); background: var(--grey); color: var(--quiet); cursor: not-allowed; }
+.hidden-input:focus-visible + .pick { outline: 3px solid var(--rose); outline-offset: 3px; }
+.text { padding: 0; border: 0; background: none; color: var(--rose-dark); text-decoration: underline; cursor: pointer; }
+.camera { border-radius: 24px; background: var(--beige); overflow: hidden; outline: none; }
+.camera video { display: block; width: 100%; min-height: 200px; max-height: 520px; object-fit: contain; background: #241f1f; }
+.camera video.mirror { transform: scaleX(-1); }
+.camera .problem { margin: 14px 14px 0; }
 
 .main { width: 100%; margin: 20px 0 12px; padding: 15px 24px; border: 0; border-radius: 14px; background: var(--rose); color: var(--white); font-weight: 640; cursor: pointer; }
 .main:hover { background: var(--rose-dark); }

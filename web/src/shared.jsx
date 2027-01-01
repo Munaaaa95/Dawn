@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import Camera from "./Camera.jsx";
 
 export async function send(path, body) {
   const json = !(body instanceof FormData);
@@ -49,11 +50,16 @@ export function usePreview(file) {
   return url;
 }
 
-export function PhotoInput({ file, onFile, label, hint, children }) {
+export function PhotoInput({ file, onFile, label, hint, mirror, children }) {
   const id = useId();
   const [over, setOver] = useState(false);
+  const [camera, setCamera] = useState(false);
   const url = usePreview(file);
-  const pick = (f) => f && onFile(f);
+  const pick = (f) => {
+    if (!f) return;
+    setCamera(false);
+    onFile(f);
+  };
   return (
     <div
       className={`photo ${file ? "has" : ""} ${over ? "over" : ""}`}
@@ -68,27 +74,30 @@ export function PhotoInput({ file, onFile, label, hint, children }) {
         pick(e.dataTransfer.files[0]);
       }}
     >
-      {url && (children ? children(url) : <img src={url} alt="Your photo" />)}
-      <input
-        id={id}
-        className="hidden-input"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        onChange={(e) => {
-          pick(e.target.files[0]);
-          e.target.value = "";
-        }}
-      />
-      <label htmlFor={id} className={file ? "change" : "empty"}>
-        {file ? (
-          "Choose another photo"
-        ) : (
-          <>
-            <span className="pick">{label}</span>
-            <span>{hint}</span>
-          </>
-        )}
-      </label>
+      {camera ? (
+        <Camera mirror={mirror} onPhoto={pick} onClose={() => setCamera(false)} />
+      ) : (
+        <>
+          {url && (children ? children(url) : <img src={url} alt="Your photo" />)}
+          <div className={file ? "" : "empty"}>
+            {!file && <><strong>{label}</strong><span>{hint}</span></>}
+            <div className="actions">
+              <input
+                id={id}
+                className="hidden-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  pick(e.target.files[0]);
+                  e.target.value = "";
+                }}
+              />
+              <label htmlFor={id} className="pick">{file ? "Upload another" : "Upload a photo"}</label>
+              <button type="button" className="pick" onClick={() => setCamera(true)}>{file ? "Retake with camera" : "Use camera"}</button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

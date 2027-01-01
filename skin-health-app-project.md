@@ -99,6 +99,7 @@
 | FR-T5 | Say "no distinct mark detected" when contrast is below a threshold | Should | Done (threshold 0.15 is a choice) |
 | FR-A1 | API with one endpoint per module | Must | Done (FastAPI) |
 | FR-A2 | Simple front end with three areas: Analyse, Check a Product, Track | Must | Done (React, Node) |
+| FR-A4 | Take a photo with the camera (front camera first) or upload one, in all three tools | Must | Done; not tested on phones |
 | FR-A3 | Visible "not medical advice" notice | Must | Done (on every page) |
 
 ### 6.2 Non-functional requirements

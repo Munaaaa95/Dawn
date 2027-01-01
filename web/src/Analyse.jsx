@@ -63,7 +63,7 @@ export default function Analyse() {
               setFile(f);
               reset();
             }}
-            label="Choose a photo"
+            label="Show Dawn your skin"
             hint="A clear close-up of the skin, in even light"
           />
           <button className="main" disabled={!file || busy} onClick={submit}>Analyse photo</button>

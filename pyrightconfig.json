@@ -1,0 +1,6 @@
+{
+  "typeCheckingMode": "off",
+  "extraPaths": ["src/api", "src/classifier", "src/ingredients", "src/tracker", "tests"],
+  "venvPath": ".",
+  "venv": ".venv"
+}

@@ -26,7 +26,7 @@ import classifier  # noqa: E402
 import tracker  # noqa: E402
 
 MAX_BYTES = 15 * 1024 * 1024
-Image.MAX_IMAGE_PIXELS = 60_000_000
+MAX_PIXELS = Image.MAX_IMAGE_PIXELS = 60_000_000
 app = FastAPI(title="Dawn API", description="Research project. Not medical advice.")
 heavy = Lock()      # one model run at a time, so a small computer is not overloaded
 
@@ -37,7 +37,7 @@ def open_photo(upload, max_side):
         raise HTTPException(413, "That photo is over 15 MB. Please choose a smaller one.")
     try:
         img = Image.open(io.BytesIO(data), formats=["JPEG", "PNG", "WEBP"])
-        if img.width * img.height > Image.MAX_IMAGE_PIXELS:
+        if img.width * img.height > MAX_PIXELS:
             raise HTTPException(413, "That photo has too many pixels. Please choose a smaller one.")
         img = ImageOps.exif_transpose(img).convert("RGB")
     except HTTPException:

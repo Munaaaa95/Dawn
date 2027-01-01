@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Camera from "./Camera.jsx";
 import { Busy, PhotoInput, Problem, useRequest } from "./shared.jsx";
 
 const TITLES = {
@@ -61,10 +62,16 @@ const AVOID = "dawn.avoid";
 export default function Product() {
   const [file, setFile] = useState(null);
   const [pack, setPack] = useState([]);
+  const [packCamera, setPackCamera] = useState(false);
   const [avoid, setAvoid] = useState(() => localStorage.getItem(AVOID) || "");
   const [offline, setOffline] = useState(false);
   const { busy, data, error, run, reset } = useRequest();
 
+  const addPack = (files) => {
+    setPack([...pack, ...files].slice(0, 4));
+    setPackCamera(false);
+    reset();
+  };
   const submit = () => {
     localStorage.setItem(AVOID, avoid);
     const body = new FormData();
@@ -89,26 +96,45 @@ export default function Product() {
               setFile(f);
               reset();
             }}
-            label="Choose a photo of the ingredient list"
+            label="Show Dawn the ingredient list"
+            mirror={false}
             hint="Hold it flat and get close enough to read"
           />
           <label className="field">
             Ingredients you avoid
             <input value={avoid} maxLength={500} placeholder="fragrance, lanolin" onChange={(e) => setAvoid(e.target.value)} />
           </label>
-          <label className="field">
+          <div className="field" role="group" aria-label="Rest of the pack">
             Rest of the pack (optional)
             <span className="fine">Adds a check for a NAFDAC number and safety wording. Up to 4 photos.</span>
-            <input
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                setPack([...e.target.files].slice(0, 4));
-                reset();
-              }}
-            />
-          </label>
+            {packCamera ? (
+              <Camera mirror={false} onPhoto={(f) => addPack([f])} onClose={() => setPackCamera(false)} />
+            ) : (
+              pack.length < 4 && (
+                <div className="actions left">
+                  <input
+                    id="pack"
+                    className="hidden-input"
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => {
+                      addPack([...e.target.files]);
+                      e.target.value = "";
+                    }}
+                  />
+                  <label htmlFor="pack" className="pick">Upload photos</label>
+                  <button type="button" className="pick" onClick={() => setPackCamera(true)}>Use camera</button>
+                </div>
+              )
+            )}
+            {pack.length > 0 && (
+              <span className="fine" role="status">
+                {pack.length} of 4 added.{" "}
+                <button type="button" className="text" onClick={() => { setPack([]); reset(); }}>Remove all</button>
+              </span>
+            )}
+          </div>
           <label className="check">
             <input type="checkbox" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
             Keep my photos in this app (slower and less accurate)

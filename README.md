@@ -44,6 +44,8 @@ npm install
 npm run build
 npm start                           # http://localhost:3000, also starts the Python API
 ```
+Every tool takes an uploaded photo or one from the camera (front camera first, with a
+switch button). Browsers allow the camera only on `localhost` or an https address.
 The website is React, served by Node (`web/`). The API is Python (`src/api/main.py`).
 Photos are not stored, and tracker scores stay in the browser.
 
