@@ -27,7 +27,7 @@ class TestProduct(unittest.TestCase):
 
     def test_flag_has_tier_and_source(self):
         hit = product(CLEAN + ", Hydroquinone")["hits"][0]
-        self.assertTrue(hit["tier"] and hit["source"].startswith("http"))
+        self.assertTrue(hit["tier"] and hit["reason"] and hit["source"].startswith("http"))
 
     def test_active_only_label(self):
         self.assertTrue(product("ACTIVE INGREDIENTS: Homosalate 7%, Avobenzone 3%")["notes"])

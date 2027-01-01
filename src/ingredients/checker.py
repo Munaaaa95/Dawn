@@ -8,6 +8,7 @@ import re
 import time
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 
 from rapidfuzz import fuzz
 
@@ -69,6 +70,9 @@ def notes_for(text):
     return []
 
 
+ocr_lock = Lock()      # EasyOCR handles one photo at a time
+
+
 @lru_cache(maxsize=1)
 def easyocr_model():
     import easyocr
@@ -85,7 +89,9 @@ def read_photo(photo, offline=False, **kw):
                     return read_label(photo, model=model, timeout=60, **kw)
                 except VLMError:
                     continue
-    return {"text": "\n".join(easyocr_model().readtext(str(photo), detail=0, paragraph=True)), "model": "easyocr"}
+    with ocr_lock:
+        text = "\n".join(easyocr_model().readtext(str(photo), detail=0, paragraph=True))
+    return {"text": text, "model": "easyocr"}
 
 
 def check_product(photo, package=(), avoid=(), offline=False, read=read_photo):

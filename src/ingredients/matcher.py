@@ -56,7 +56,7 @@ def check(text: str, index: dict, cutoff: int = 90):
             row, score, how = index[m[0]], m[1], "fuzzy"
         else:
             continue
-        hits.append({"found": ing, "flag": row["ingredient"], "tier": row["tier"],
+        hits.append({"found": ing, "flag": row["ingredient"], "tier": row["tier"], "reason": row["reason"],
                      "match": how, "score": round(score), "source": row["source_url"]})
     return hits
 
@@ -100,7 +100,7 @@ def check_substring(text, index, partial_cutoff=90, min_fuzzy_len=8):
             score = fuzz.partial_ratio(folded, blob)
             ok = score >= partial_cutoff
         if ok:
-            hits.append({"found": key, "flag": row["ingredient"], "tier": row["tier"],
+            hits.append({"found": key, "flag": row["ingredient"], "tier": row["tier"], "reason": row["reason"],
                          "match": "substring", "score": round(score), "source": row["source_url"]})
     return hits
 

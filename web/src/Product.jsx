@@ -1,0 +1,132 @@
+import { useState } from "react";
+import { Busy, PhotoInput, Problem, useRequest } from "./shared.jsx";
+
+const TITLES = {
+  flagged: "Flagged ingredient found",
+  no_flags_found: "No listed flagged ingredient found",
+  unreadable: "Some of the list could not be read",
+  no_ingredient_list: "No ingredient list in this photo",
+};
+const TEXT = {
+  no_flags_found: "This does not mean the product is safe. Dawn checks for only a few substances, and labels can leave things out.",
+  unreadable: "Please retake the photo: flat, in focus, with the whole list in view.",
+  no_ingredient_list: "Please photograph the side of the pack that lists the ingredients.",
+};
+
+function Result({ data }) {
+  return (
+    <>
+      <h2 className={data.status === "flagged" ? "alarm" : ""}>{TITLES[data.status]}</h2>
+      {TEXT[data.status] && <p>{TEXT[data.status]}</p>}
+      {data.hits.length > 0 && (
+        <ul className="hits">
+          {data.hits.map((h) => (
+            <li key={h.flag}>
+              <h3>{h.flag}</h3>
+              <span className="tier">{h.tier === "advisory" ? "Advised against" : "Prohibited"}</span>
+              <p>{h.reason}.</p>
+              <p className="fine">Read as “{h.found}”. <a href={h.source} target="_blank" rel="noreferrer">See the source</a></p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {data.avoid.length > 0 && (
+        <div className="note">
+          <h3>On your avoid list</h3>
+          <ul>
+            {[...new Set(data.avoid.map((a) => a.avoid))].map((name) => (
+              <li key={name}>
+                {name}: found {data.avoid.filter((a) => a.avoid === name).map((a) => `“${a.found}”`).join(", ")}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {[...data.packaging, ...data.notes].length > 0 && (
+        <div className="note">
+          <h3>Worth checking</h3>
+          <ul>{[...data.packaging, ...data.notes].map((n) => <li key={n}>{n}</li>)}</ul>
+        </div>
+      )}
+      <details>
+        <summary>See the text Dawn read</summary>
+        <p className="read">{data.text || "Nothing"}</p>
+      </details>
+    </>
+  );
+}
+
+const AVOID = "dawn.avoid";
+
+export default function Product() {
+  const [file, setFile] = useState(null);
+  const [pack, setPack] = useState([]);
+  const [avoid, setAvoid] = useState(() => localStorage.getItem(AVOID) || "");
+  const [offline, setOffline] = useState(false);
+  const { busy, data, error, run, reset } = useRequest();
+
+  const submit = () => {
+    localStorage.setItem(AVOID, avoid);
+    const body = new FormData();
+    body.append("photo", file);
+    pack.forEach((p) => body.append("package", p));
+    body.append("avoid", avoid);
+    body.append("offline", offline);
+    run("ingredients", body);
+  };
+
+  return (
+    <>
+      <div className="head">
+        <h1>What is in this product?</h1>
+        <p>Dawn looks for mercury, hydroquinone, clobetasol and betamethasone, plus anything you want to avoid.</p>
+      </div>
+      <div className="split">
+        <section>
+          <PhotoInput
+            file={file}
+            onFile={(f) => {
+              setFile(f);
+              reset();
+            }}
+            label="Choose a photo of the ingredient list"
+            hint="Hold it flat and get close enough to read"
+          />
+          <label className="field">
+            Ingredients you avoid
+            <input value={avoid} maxLength={500} placeholder="fragrance, lanolin" onChange={(e) => setAvoid(e.target.value)} />
+          </label>
+          <label className="field">
+            Rest of the pack (optional)
+            <span className="fine">Adds a check for a NAFDAC number and safety wording. Up to 4 photos.</span>
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                setPack([...e.target.files].slice(0, 4));
+                reset();
+              }}
+            />
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
+            Keep my photos in this app (slower and less accurate)
+          </label>
+          <button className="main" disabled={!file || busy} onClick={submit}>Check ingredients</button>
+          <p className="fine">
+            {offline
+              ? "Your photos stay in this app and are not saved."
+              : "To read the label, your photos are sent to OpenRouter, an outside AI service. Leave faces and personal details out of the picture."}
+          </p>
+        </section>
+        <section className="result" aria-live="polite">
+          {busy && <Busy>Reading the label. This can take up to a minute when the reader is busy.</Busy>}
+          <Problem>{error}</Problem>
+          {data && <Result data={data} />}
+          {!busy && !data && !error && <p className="wait">Your result will appear here.</p>}
+        </section>
+      </div>
+    </>
+  );
+}

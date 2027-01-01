@@ -71,7 +71,8 @@ def score_mark(img, x, y, radius=None, card=None):
     dist = np.hypot(xx - cx, yy - cy)
     disc, ring = dist <= r, (dist >= 1.5 * r) & (dist <= 2.5 * r)
 
-    out = dict(status="retake", reason="", contrast=None, lab_contrast=None, mark_L=None, skin_L=None, area_frac=None, mask=None)
+    out = dict(status="retake", reason="", contrast=None, lab_contrast=None, mark_L=None, skin_L=None, area_frac=None, mask=None,
+               origin=(max(0, int(x - 2.5 * r)), max(0, int(y - 2.5 * r))))
     bright, dark = patch.max(axis=2) >= 254, patch.max(axis=2) <= 12
     if (bright & (disc | ring)).sum() > 0.05 * (disc | ring).sum():
         return {**out, "reason": "Too bright: part of the skin is washed out."}

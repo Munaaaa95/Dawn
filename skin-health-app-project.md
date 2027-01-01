@@ -1,7 +1,7 @@
 # Skin Health App: Project Document
 
 **Last updated:** 31 December 2026
-**Status:** In progress (classifier baseline and ingredient checker complete; progress tracker rebuilt and tested with simulated lighting; app and write-up not started)
+**Status:** In progress (classifier baseline and ingredient checker complete; progress tracker rebuilt and tested with simulated lighting; app built and running locally; write-up not started)
 
 > **Not medical advice.** This is a research and learning project. It does not diagnose any condition and has no clinical validation.
 
@@ -57,7 +57,7 @@
 
 | ID | Question | Success criterion | Status |
 |---|---|---|---|
-| RQ1 | How does classifier performance differ between lighter and medium-to-darker skin tone groups, and which fixes help? | Per-group balanced accuracy with 95% intervals, gap with interval, comparison table of fixes | Baseline and regularization fix done; further fixes planned |
+| RQ1 | How does classifier performance differ between lighter and medium-to-darker skin tone groups, and which fixes help? | Per-group balanced accuracy with 95% intervals, gap with interval, comparison table of fixes | Done for 4 set-ups (README); newer image model raised balanced accuracy from 0.396 to 0.539 |
 | RQ2 | Is the hyperpigmentation contrast score stable when lighting changes? | Score variation under changed lighting reported, compared with absolute darkness | Done with simulated lighting; real lighting still to test |
 | RQ3 | How reliably does OCR plus matching flag harmful ingredients on real labels, and how often does it raise false alarms? | Catch rate on planted ingredients, false alarm rate on real labels, failure modes listed | Done on 7 real clean labels and 40 synthetic ones; real labels with a flagged ingredient still to test |
 
@@ -82,7 +82,7 @@
 |---|---|---|---|
 | FR-C1 | Classify an image into one of four classes (eczema/dermatitis, urticaria, breakouts, healthy) | Must | Baseline built |
 | FR-C2 | Report per-skin-tone group metrics with bootstrap confidence intervals | Must | Done |
-| FR-C3 | Return a confidence value and an "unsure" outcome below a threshold | Should | Planned |
+| FR-C3 | Return a confidence value and an "unsure" outcome below a threshold | Should | Done (names a condition only when more likely than not) |
 | FR-C4 | Provide Grad-CAM heatmaps to check what the model looks at | Should | Planned |
 | FR-C5 | Calibration check per skin tone group | Could | Planned |
 | FR-C6 | Fine-tune the last layers of the pretrained network and compare | Could | Planned |
@@ -92,14 +92,14 @@
 | FR-I4 | Show tier (prohibited or advisory), reason, and source for each flag | Must | Done in the matcher output |
 | FR-I5 | Packaging red flags: no NAFDAC registration number, missing precautionary statement on skin-lightening products | Should | Built; not tested on real packs |
 | FR-I6 | Personal avoid list (user-entered allergens) | Could | Done |
-| FR-T1 | User selects a mark (tap) and a surrounding skin reference is taken automatically | Must | Done in code (needs the app screen) |
+| FR-T1 | User selects a mark (tap) and a surrounding skin reference is taken automatically | Must | Done |
 | FR-T2 | Compute a lighting-robust darkness contrast score (linear light, from LAB lightness) | Must | Done; real lighting untested |
 | FR-T3 | Store scores with dates and fit a linear trend | Must | Done; not tested on real photos over time |
-| FR-T4 | Capture guidance: same distance, same spot, similar lighting, optional white reference card | Should | Done in code (needs the app screen) |
+| FR-T4 | Capture guidance: same distance, same spot, similar lighting, optional white reference card | Should | Guidance shown in the app; white card in code only |
 | FR-T5 | Say "no distinct mark detected" when contrast is below a threshold | Should | Done (threshold 0.15 is a choice) |
-| FR-A1 | API with one endpoint per module | Must | Planned |
-| FR-A2 | Simple front end with three areas: Analyse, Check a Product, Track | Must | Planned |
-| FR-A3 | Visible "not medical advice" notice | Must | Planned |
+| FR-A1 | API with one endpoint per module | Must | Done (FastAPI) |
+| FR-A2 | Simple front end with three areas: Analyse, Check a Product, Track | Must | Done (React, Node) |
+| FR-A3 | Visible "not medical advice" notice | Must | Done (on every page) |
 
 ### 6.2 Non-functional requirements
 
@@ -238,7 +238,7 @@ Source: https://github.com/google-research-datasets/scin
 | TC-C5 | Per-class recall by group | No class far below chance | Fail for "healthy" (0.16 and 0.22) |
 | TC-C6 | Photo-style shortcut (shot type by class) | No class dominated by one shot type | Pass: close-ups are 59% to 64% of every class |
 | TC-C7 | Grad-CAM on correct and wrong predictions | Heatmap on skin, not background | Planned |
-| TC-C8 | Calibration curve and "unsure" threshold | Confidence matches accuracy per group | Planned |
+| TC-C8 | Calibration curve and "unsure" threshold | Confidence matches accuracy per group | Overall: pass, confidence is close to accuracy. When named, right 58% (light) and 45% (medium-dark), intervals overlap |
 
 ### 9.2 Ingredient checker
 
@@ -322,6 +322,8 @@ The first segmentation attempt failed on a whole-face photo. The rebuilt version
 | Add a substring matching pass | Merged-ingredient failures scored 0% before it |
 | Vision model as the main label reader | Read 7 of 7 real labels against 2 of 7 for EasyOCR; it only transcribes, the matcher decides |
 | Remove the web photo from the tracker tests | It broke NFR-2 (consent); SCIN photos are used instead |
+| DINOv3 small instead of ResNet50 | 0.505 against 0.396 on the same photos, and light enough for a laptop. MONET was too large |
+| Train and test with other conditions included | Without them, named answers looked right about 70% of the time; with them, about 25% before retraining |
 | User-selected spot for the tracker | Automatic detection traced the eye on a face photo |
 
 ---
@@ -353,16 +355,14 @@ The first segmentation attempt failed on a whole-face photo. The rebuilt version
 
 **Next**
 
-3. Grad-CAM and a confidence threshold with an "unsure" outcome.
-4. Classifier improvements: other pretrained backbones, augmentation, fine-tuning; compare in one table.
-5. Decide on the "healthy" class (keep, or replace with an "unsure" outcome).
-6. Optionally check Fitzpatrick17k for more darker-skin cases.
+3. Grad-CAM.
+4. Classifier improvements: a dermatology image model such as Derm Foundation, or fine-tuning on a GPU.
+5. Optionally check Fitzpatrick17k for more darker-skin cases.
 
 **Then**
 
-7. API (one endpoint per module) and a simple front end.
-8. Triage guidance reviewed by a dermatologist or medical student.
-9. README, demo recording, mentor update.
+6. Triage guidance reviewed by a dermatologist or medical student.
+7. README, demo recording, mentor update.
 
 **Protect if time runs short:** per-tone evaluation, ingredient checker validation, tracker stability test, honest limitations.
 
@@ -392,6 +392,9 @@ skin-health-app/
   src/ingredients/            checker.py (main), matcher.py, vlm_reader.py, comparison scripts
   src/tracker/                tracker.py, stability_test.py
   src/*.ipynb                 exploration notebooks (planned: rename 01 to 04 and move to notebooks/)
+  src/classifier/             train.py, classifier.py
+  src/api/main.py             API
+  web/                        website (React) and its Node server
   tests/                      unit tests
   results/                    small CSV result tables
   skin-health-app-project.md  this document

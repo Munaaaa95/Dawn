@@ -24,11 +24,30 @@ mark is fading. Results are reported separately by skin tone.
 - [x] Baseline classifier
 - [x] Ingredient checker prototype
 - [x] Ingredient checker tested end to end on synthetic label images
+- [x] App: API and website for all three tools, with an "unsure" answer
 - [ ] Ingredient checker tested on real photos of labels with flagged ingredients
 - [x] Progress tracker scores a tapped mark and holds steady under simulated lighting
 - [ ] Progress tracker tested on real photos under different lights and over several weeks
 
-## Usage
+## Run the app
+Needs Python 3.12 and Node 24, with the Python packages installed in `.venv`
+(`pip install -r requirements.txt`).
+
+```
+# once, to make the classifier (needs data/scin_meta and data/scin_classes.csv from src/notebooks1.ipynb)
+python src/classifier/data.py       # downloads about 4 GB of SCIN photos
+python src/classifier/embed.py dinov3_s --roles core extra_photo extra_case other
+python src/classifier/train.py
+
+cd web
+npm install
+npm run build
+npm start                           # http://localhost:3000, also starts the Python API
+```
+The website is React, served by Node (`web/`). The API is Python (`src/api/main.py`).
+Photos are not stored, and tracker scores stay in the browser.
+
+## Command line
 ```
 python src/ingredients/checker.py list.jpg --package back.jpg --avoid "fragrance,lanolin"
 python -m unittest discover tests
@@ -51,18 +70,39 @@ Source: https://github.com/google-research-datasets/scin
 ## Results
 
 ### Concern classifier
-Frozen ResNet50 features with logistic regression, 5-fold cross-validation.
-Values are balanced accuracy with 95% bootstrap intervals.
+**Choosing a model.** Balanced accuracy on the same 978 photos (eczema or dermatitis,
+urticaria, breakouts, healthy; chance is 0.25). Photos of one case and near-identical
+photos stay together, and settings are chosen inside the training folds
+(`src/classifier/experiment.py`).
 
-| Model | Light, MST 1-3 (n=693) | Medium-dark, MST 4-10 (n=281) | Gap (light − medium-dark) |
+| Image model and training photos | All | Light, MST 1-3 | Medium-dark, MST 4-10 |
 |---|---|---|---|
-| Baseline, C=1 | 0.374 [0.336, 0.416] | 0.374 [0.312, 0.439] | 0.002 [-0.071, 0.070] |
-| C=0.002 | 0.410 [0.368, 0.451] | 0.446 [0.380, 0.511] | -0.037 [-0.113, 0.040] |
+| ResNet50, first version | 0.396 | 0.389 | 0.411 |
+| DINOv3 small | 0.505 | 0.516 | 0.485 |
+| DINOv3 small, more photos of the same cases | 0.533 | 0.541 | 0.519 |
+| DINOv3 small, and 266 more cases | 0.539 | 0.545 | 0.530 |
 
-- Overall balanced accuracy is 0.375 for the baseline and 0.421 with C=0.002.
-- Chance level is 0.25.
-- The healthy class is weak: with C=0.002, recall is 0.16 (light) and 0.22 (medium-dark).
-- C was chosen on the same folds reported here, so 0.421 is slightly optimistic.
+**With other conditions included.** The table above leaves out every condition the app
+does not know, which makes it look better than it is. The app's model
+(`src/classifier/train.py`) therefore also learns from 1,759 cases of other conditions,
+in the proportions SCIN has them, and names a condition only when it is more likely than
+not. Tested on 3,003 cases, one photo each, with 95% intervals:
+
+| Group | Photos given a name | Right when named |
+|---|---|---|
+| All | 7.5% | 55% [49, 61] |
+| Light, MST 1-3 | 8.4% | 58% [51, 64] |
+| Medium-dark, MST 4-10 | 5.4% | 45% [32, 58] |
+
+- It finds 11% of eczema, urticaria and breakouts cases, and wrongly names 4% of other
+  conditions. Everything else is "not sure".
+- Nearly all named answers are eczema or dermatitis. Urticaria and breakouts were named
+  too rarely to measure, so the app shows the overall rate for them.
+- Its confidence is close to the truth (`results/classifier_calibration.csv`): answers
+  given 40% to 50% confidence were right 47% of the time.
+- Results are lower for medium-dark skin. The intervals overlap, so a real gap is
+  possible but not shown.
+- Photos very unlike the training photos are turned away: all 47 label images tried were.
 
 ### Ingredient checker
 - **Real labels:** 0 false alarms on 7 photos with either reader. The vision model
@@ -114,7 +154,8 @@ An earlier version reported contrast from 0.28 to 0.48. It had measured the eye 
 rather than a mark, so that result is withdrawn.
 
 ## Limitations
-- **Classifier:** not accurate enough to use. The interval on the skin tone gap
+- **Classifier:** not accurate enough to rely on. It says "not sure" for most photos, and is wrong
+  almost half the time when it does name something. Real photos may also differ from SCIN. The interval on the skin tone gap
   is too wide to rule out a real difference, and there are few examples of the
   darkest skin tones.
 - **Ingredient checker:**

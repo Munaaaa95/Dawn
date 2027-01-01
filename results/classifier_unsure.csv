@@ -1,0 +1,7 @@
+group,photos,named,right_when_named,low,high,known_found,others_named
+all,3003,0.075,0.549,0.49,0.608,0.111,0.043
+light (MST 1-3),2084,0.084,0.577,0.508,0.641,0.124,0.047
+medium-dark (MST 4-10),908,0.054,0.449,0.32,0.576,0.073,0.037
+answer: breakouts,4,,0.75,0.25,1.0,,
+answer: eczema_dermatitis,312,,0.546,0.489,0.607,,
+answer: urticaria,3,,0.8,0.0,1.0,,
