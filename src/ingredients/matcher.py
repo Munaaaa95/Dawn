@@ -83,30 +83,41 @@ def strip_free_claims(text, index):
     return re.sub(rf"(?i){before}|{after}", " , ", text)
 
 
+# ordinary ingredients whose names contain a flagged name: the antioxidant TBHQ is not hydroquinone
+HARMLESS = re.compile(r"(?i)\bt(?:ert)?(?:iary)?[\s.-]*butyl[\s-]*hydroquinone\b")
+# too close to an ordinary name (glycyrrhetinic acid) to accept misspellings inside longer text
+EXACT_ONLY = {"retinoic acid"}
+
+
 def check_substring(text, index, partial_cutoff=90, min_fuzzy_len=8):
     # search the text as printed, and again with words split by a line-end hyphen rejoined
     rejoined = re.sub(r"(?<=[A-Za-z])-\s+(?=[A-Za-z])", "", text)
     blob = fold(text + " , " + rejoined)
-    hits = []
-    for key, row in index.items():
+    scores = {}
+    for key in index:
         folded = fold(key)
-        if len(key) < min_fuzzy_len:
-            # "quinol" must be a whole word, so it can't fire inside "quinoline"; 7-letter names
-            # (mercury, calomel) may be joined to a neighbour, as in "aquacalomel"
-            ok = (folded in blob if len(key) >= 7 else
-                  re.search(rf"(?<![a-z0-9]){re.escape(folded)}(?![a-z0-9])", blob) is not None)
-            score = 100 if ok else 0
-        else:
-            score = fuzz.partial_ratio(folded, blob)
-            ok = score >= partial_cutoff
-        if ok:
-            hits.append({"found": key, "flag": row["ingredient"], "tier": row["tier"], "reason": row["reason"],
-                         "match": "substring", "score": round(score), "source": row["source_url"]})
-    return hits
+        # "quinol" must be a whole word, so it can't fire inside "quinoline"; names of 7+ letters
+        # (mercury, calomel) may be joined to a neighbour, as in "aquacalomel"
+        if (folded in blob if len(key) >= 7 else
+                re.search(rf"(?<![a-z0-9]){re.escape(folded)}(?![a-z0-9])", blob)):
+            scores[key] = 100
+    # names already found are taken out before looking for misspelt ones, so that
+    # "clobetasone" is not also reported as a misspelling of "clobetasol"
+    rest = blob
+    for key in sorted(scores, key=len, reverse=True):
+        rest = rest.replace(fold(key), " ")
+    for key in index:
+        if key not in scores and key not in EXACT_ONLY and len(key) >= min_fuzzy_len:
+            score = fuzz.partial_ratio(fold(key), rest)
+            if score >= partial_cutoff:
+                scores[key] = score
+    return [{"found": key, "flag": row["ingredient"], "tier": row["tier"], "reason": row["reason"],
+             "match": "substring", "score": round(scores[key]), "source": row["source_url"]}
+            for key, row in index.items() if key in scores]
 
 
 def check_all(text, index):
-    text = strip_free_claims(text, index)
+    text = HARMLESS.sub(" , ", strip_free_claims(text, index))
     seen, out = set(), []
     for h in check(text, index) + check_substring(text, index):
         if h["flag"] not in seen:

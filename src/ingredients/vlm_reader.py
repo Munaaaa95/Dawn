@@ -32,7 +32,11 @@ Rules:
 
 
 class VLMError(RuntimeError):
-    """The model did not return a usable transcription."""
+    """The model did not return a usable transcription. "retry" is False when trying again cannot help."""
+
+    def __init__(self, message, retry=True):
+        super().__init__(message)
+        self.retry = retry
 
 
 def load_env(path=ROOT / ".env"):
@@ -49,7 +53,7 @@ def read_label(image_path, model=None, timeout=90, prompt=PROMPT):
     key = os.environ.get("OPENROUTER_API_KEY")
     model = model or os.environ.get("VLM_MODEL")
     if not key or not model:
-        raise VLMError("Set OPENROUTER_API_KEY and VLM_MODEL in .env")
+        raise VLMError("Set OPENROUTER_API_KEY and VLM_MODEL in .env", retry=False)
     base = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/")
     mime = mimetypes.guess_type(str(image_path))[0] or "image/jpeg"
     data = base64.b64encode(Path(image_path).read_bytes()).decode()
@@ -69,10 +73,13 @@ def read_label(image_path, model=None, timeout=90, prompt=PROMPT):
             timeout=timeout,
         )
         body = r.json()
+    except requests.ConnectionError as e:
+        raise VLMError(f"Request failed: {type(e).__name__}", retry=False) from e      # no internet
     except (requests.RequestException, ValueError) as e:
         raise VLMError(f"Request failed: {type(e).__name__}") from e
     if not r.ok or body.get("error"):
-        raise VLMError(f"HTTP {r.status_code}: {body.get('error')}")
+        # a rejected key or an empty balance will not fix itself in a few seconds
+        raise VLMError(f"HTTP {r.status_code}: {body.get('error')}", retry=r.status_code not in (401, 402, 403))
     choice = (body.get("choices") or [{}])[0]
     text = ((choice.get("message") or {}).get("content") or "").strip()
     if not text or choice.get("finish_reason") != "stop":

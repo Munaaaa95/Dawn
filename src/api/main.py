@@ -1,6 +1,7 @@
 """API for the app: python src/api/main.py      (http://127.0.0.1:8010, docs at /docs)
 
-Photos are processed in memory or in a temporary file that is deleted straight away. Nothing is stored.
+Photos are processed in memory or in a temporary file that is deleted straight away. The one exception is a
+mark photo that a signed-in person chooses to keep (accounts.py).
 """
 import io
 import os
@@ -21,6 +22,7 @@ from pydantic import BaseModel, Field
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path[:0] = [str(ROOT / "src" / d) for d in ("classifier", "ingredients", "tracker")]
 
+import accounts  # noqa: E402
 import checker  # noqa: E402
 import classifier  # noqa: E402
 import tracker  # noqa: E402
@@ -83,7 +85,11 @@ def track_score(photo: Annotated[UploadFile, File()],
                 x: Annotated[float, Form(ge=0, lt=1)], y: Annotated[float, Form(ge=0, lt=1)],
                 radius: Annotated[float, Form(gt=0, le=0.25)]):
     """x and y are fractions of the width and height; radius is a fraction of the shorter side."""
-    img = cv2.cvtColor(np.asarray(open_photo(photo, 2400)), cv2.COLOR_RGB2BGR)
+    return measure(open_photo(photo, 2400), x, y, radius)
+
+
+def measure(photo, x, y, radius):
+    img = cv2.cvtColor(np.asarray(photo), cv2.COLOR_RGB2BGR)
     h, w = img.shape[:2]
     try:
         s = tracker.score_mark(img, x * w, y * h, radius * min(h, w))
@@ -108,8 +114,21 @@ def track_trend(scores: Annotated[list[Score], Field(max_length=1000)]):
     return tracker.trend([(s.date, s.contrast) for s in scores])
 
 
+app.include_router(accounts.routes(open_photo, measure))
+
+
+def warm_up():
+    """Load the skin model while the app starts, so the first photo doesn't have to wait for it."""
+    try:
+        with heavy:
+            classifier.classify(Image.new("RGB", (224, 224)))
+    except Exception as e:      # the other tools still work, and a skin photo will try again
+        print(f"The skin model was not loaded early: {e}", file=sys.stderr)
+
+
 if __name__ == "__main__":
     import uvicorn
+    Thread(target=warm_up, daemon=True).start()
     if os.environ.get("STOP_WITH_PARENT"):
         Thread(target=lambda: (sys.stdin.buffer.read(), os._exit(0)), daemon=True).start()
     uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("API_PORT", 8010)))

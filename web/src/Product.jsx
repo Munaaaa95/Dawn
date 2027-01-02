@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Camera from "./Camera.jsx";
+import { AfterProduct, AVOID } from "./Care.jsx";
 import { Busy, Panel, PhotoInput, Problem, stageOf, useRequest } from "./shared.jsx";
 
 const TITLES = {
@@ -31,6 +32,7 @@ function Result({ data }) {
           ))}
         </ul>
       )}
+      {data.hits.length > 0 && <AfterProduct hits={data.hits} />}
       {data.avoid.length > 0 && (
         <div className="note">
           <h3>On your avoid list</h3>
@@ -49,6 +51,7 @@ function Result({ data }) {
           <ul>{[...data.packaging, ...data.notes].map((n) => <li key={n}>{n}</li>)}</ul>
         </div>
       )}
+      {data.status === "no_flags_found" && <p><a href="#/care">See which routine suits your skin</a>, and whether this kind of product fits it.</p>}
       <details>
         <summary>See the text Dawn read</summary>
         <p className="read">{data.text || "Nothing"}</p>
@@ -56,8 +59,6 @@ function Result({ data }) {
     </>
   );
 }
-
-const AVOID = "dawn.avoid";
 
 export default function Product() {
   const [file, setFile] = useState(null);
@@ -93,7 +94,7 @@ export default function Product() {
     <>
       <div className="head">
         <h1>What is in this product?</h1>
-        <p>Dawn looks for mercury, hydroquinone, clobetasol and betamethasone, plus anything you want to avoid.</p>
+        <p>Dawn looks for mercury, hydroquinone, strong steroids and other banned substances, plus anything you want to avoid.</p>
       </div>
       <div className="work">
         <PhotoInput

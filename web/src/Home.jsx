@@ -99,13 +99,14 @@ export default function Home() {
             </a>
           ))}
         </div>
+        <p className="also">Already know your concern? <a href="#/care">See care routines</a></p>
       </section>
       <How />
       <section className="limits">
         <h2>Clear about its limits</h2>
         <p>
-          Dawn is a learning project and often gets things wrong. It knows three skin concerns and looks for four
-          harmful substances. A result is a starting point for a conversation with a doctor or pharmacist, never a
+          Dawn is a learning project and often gets things wrong. It knows three skin concerns and looks for a
+          short list of harmful substances. A result is a starting point for a conversation with a doctor or pharmacist, never a
           replacement for one.
         </p>
       </section>

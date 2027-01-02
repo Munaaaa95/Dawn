@@ -48,7 +48,7 @@
 - A hyperpigmentation classifier (not enough data; see Section 7.4). Hyperpigmentation is handled by the tracker, which measures darkness directly
 - Redness or inflammation scoring (unreliable on darker skin)
 - Keloid size or height measurement
-- User accounts or cloud storage of photos
+- Cloud storage of photos (accounts are optional and keep photos only on the computer running Dawn)
 - Claiming the classifier is fair. The project can only report whether a gap was detected
 
 ---
@@ -83,7 +83,7 @@
 | FR-C1 | Classify an image into one of four classes (eczema/dermatitis, urticaria, breakouts, healthy) | Must | Baseline built |
 | FR-C2 | Report per-skin-tone group metrics with bootstrap confidence intervals | Must | Done |
 | FR-C3 | Return a confidence value and an "unsure" outcome below a threshold | Should | Done (names a condition only when more likely than not) |
-| FR-C4 | Provide Grad-CAM heatmaps to check what the model looks at | Should | Planned |
+| FR-C4 | Show which parts of the photo counted most (exact patch shares, which suit this model better than Grad-CAM) | Should | Done; a rough guide |
 | FR-C5 | Calibration check per skin tone group | Could | Planned |
 | FR-C6 | Fine-tune the last layers of the pretrained network and compare | Could | Planned |
 | FR-I1 | Read an ingredient list from a photo (OCR) | Must | Done (vision model, EasyOCR as backup) |
@@ -95,18 +95,21 @@
 | FR-T1 | User selects a mark (tap) and a surrounding skin reference is taken automatically | Must | Done |
 | FR-T2 | Compute a lighting-robust darkness contrast score (linear light, from LAB lightness) | Must | Done; real lighting untested |
 | FR-T3 | Store scores with dates and fit a linear trend | Must | Done; not tested on real photos over time |
+| FR-T6 | Optional accounts that keep mark photos, with before and after photos side by side and a progress bar | Should | Done; tested with drawn photos only |
+| FR-T7 | Back up and restore scores | Should | Done |
+| FR-R1 | Care routines for each concern, suggesting kinds of product (never brands), with sources and the user's avoid list applied | Should | Done; not yet reviewed by a dermatologist |
 | FR-T4 | Capture guidance: same distance, same spot, similar lighting, optional white reference card | Should | Guidance shown in the app; white card in code only |
 | FR-T5 | Say "no distinct mark detected" when contrast is below a threshold | Should | Done (threshold 0.15 is a choice) |
 | FR-A1 | API with one endpoint per module | Must | Done (FastAPI) |
 | FR-A2 | Simple front end with three areas: Analyse, Check a Product, Track | Must | Done (React, Node) |
-| FR-A4 | Take a photo with the camera (front camera first) or upload one, in all three tools | Must | Done; not tested on phones |
+| FR-A4 | Take a photo with the camera (front camera first) or upload one, in all three tools | Must | Done; secure phone address added, not yet tried on a real phone |
 | FR-A3 | Visible "not medical advice" notice | Must | Done (on every page) |
 
 ### 6.2 Non-functional requirements
 
 | ID | Requirement |
 |---|---|
-| NFR-1 Privacy | No photos, datasets, or model files in the repository. Notebook outputs containing images are cleared before committing. Process images on-device or delete after analysis. Check Nigeria Data Protection Act requirements before storing any user data |
+| NFR-1 Privacy | No photos, datasets, or model files in the repository. Notebook outputs containing images are cleared before committing. Process images on-device or delete after analysis, except mark photos a signed-in person chooses to keep. Check Nigeria Data Protection Act requirements before storing any user data |
 | NFR-2 Consent | Test photos of skin come only from the developer or people who have given consent. No photos scraped from social media |
 | NFR-3 Safety | A clean ingredient result never means "safe." The wording must be "no listed flagged ingredient found." A missed warning is worse than no warning, so state the source and confidence |
 | NFR-4 Fairness | Every classifier result is reported per skin tone group with intervals. Differences are described as "detected" or "not detected," never as "equal" |
@@ -207,14 +210,18 @@ Source: https://github.com/google-research-datasets/scin
    - fuzzy match (`rapidfuzz` ratio of at least 90, items of 6 or more characters),
    - substring pass over the whole text: exact match for 7-letter names, whole-word match for shorter ones, partial fuzzy match of at least 90 for longer names (catches ingredients that OCR merged into a neighbour).
 5. **Unreadable text:** if part of the list is marked unreadable, or too few words are recognised, the result is "retake the photo", never "no flags".
-6. **Flag list** (`flags/prohibited.csv`): ingredient, aliases (semicolon separated), tier, reason, source URL.
+6. **Flag list** (`flags/prohibited.csv`): ingredient, aliases (semicolon separated), tier, reason, source URL, date the source was last checked.
 
 | Ingredient | Tier | Source type |
 |---|---|---|
 | Mercury and mercury compounds | prohibited | NAFDAC |
 | Hydroquinone | prohibited in skincare cosmetics (check the current rule) | NAFDAC |
 | Clobetasol propionate | prohibited (a drug) | UK product safety report |
-| Betamethasone | advisory | News report citing NAFDAC (replace with a primary document) |
+| Betamethasone | prohibited (a drug) | UK product safety report |
+| 17 other steroids, such as mometasone, fluocinonide and dexamethasone | prohibited (EU bans all corticosteroids) | EU Regulation 1223/2009, Annex II entry 300 |
+| Tretinoin | prohibited in the EU | Annex II entry 375 |
+| Monobenzone | prohibited in the EU | Annex II entry 178 |
+| Lead compounds | prohibited in the EU | Annex II entry 289 |
 
 ### 8.3 Progress tracker (rebuilt after the first attempt failed)
 
@@ -238,8 +245,8 @@ Source: https://github.com/google-research-datasets/scin
 | TC-C4 | Gap interval contains zero? | Report whether a gap was detected | Not detected; interval about ±7 to 11 points |
 | TC-C5 | Per-class recall by group | No class far below chance | Fail for "healthy" (0.16 and 0.22) |
 | TC-C6 | Photo-style shortcut (shot type by class) | No class dominated by one shot type | Pass: close-ups are 59% to 64% of every class |
-| TC-C7 | Grad-CAM on correct and wrong predictions | Heatmap on skin, not background | Planned |
-| TC-C8 | Calibration curve and "unsure" threshold | Confidence matches accuracy per group | Overall: pass, confidence is close to accuracy. When named, right 58% (light) and 45% (medium-dark), intervals overlap |
+| TC-C7 | Hide the 20% of squares the heatmap rates highest, compared with a random 20% (40 SCIN photos) | Hiding the top squares weakens the answer more | Pass on average (log probability −0.23 against −0.05), and for 75% of photos. Skin against background not checked |
+| TC-C8 | Calibration curve and "unsure" threshold | Confidence matches accuracy per group | Overall: pass, confidence is close to accuracy. When named, right 60% (light) and 48% (medium-dark), intervals overlap |
 
 ### 9.2 Ingredient checker
 
@@ -376,7 +383,10 @@ The first segmentation attempt failed on a whole-face photo. The rebuilt version
 - NAFDAC page on the Minamata Convention: https://nafdac.gov.ng/?p=8409
 - NAFDAC Cosmetics Products Registration Regulations 2023: https://www.nafdac.gov.ng/wp-content/uploads/2024/02/Cosmetics-Products-Registration-Regulations-2023.pdf
 - UK product safety report (clobetasol propionate prohibited): https://www.gov.uk/product-safety-alerts-reports-recalls/product-safety-report-skin-nourish-body-lotion-2508-0200c
-- Pulse Nigeria (advisory on betamethasone, hydroquinone, mercury; secondary source): https://www.pulse.ng/story/popular-soaps-and-lotions-banned-in-nigeria-2024072623465685114
+- EU Regulation 1223/2009, consolidated 24 April 2024 (Annex II, prohibited substances): https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424
+- UK product safety report (betamethasone and corticosteroids prohibited): https://www.gov.uk/product-safety-alerts-reports-recalls/product-safety-report-swp-plus-skin-whitening-body-lotion-2301-0118
+- UK product safety report (clobetasol and hydroquinone): https://www.gov.uk/product-safety-alerts-reports-recalls/product-safety-report-irodis-bb-clear-skin-lightening-cream-2312-0035
+- Pulse Nigeria (advisory on betamethasone, hydroquinone, mercury; secondary source, no longer used by the flag list): https://www.pulse.ng/story/popular-soaps-and-lotions-banned-in-nigeria-2024072623465685114
 - DDI dataset page: https://aimi.stanford.edu/datasets/ddi-diverse-dermatology-images
 - SCIN paper: https://arxiv.org/pdf/2402.18545
 

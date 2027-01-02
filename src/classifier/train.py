@@ -1,7 +1,7 @@
 """Train, test and save the concern classifier.
 
 python src/classifier/data.py                                                     # choose and download photos
-python src/classifier/embed.py dinov3_s --roles core extra_photo extra_case other # turn them into numbers
+python src/classifier/embed.py dinov3_s dinov3_b --roles core extra_photo extra_case other # turn them into numbers
 python src/classifier/train.py                                                    # writes models/classifier.joblib
 
 It learns from cases in the proportions SCIN has them, including conditions the app cannot name, so its
@@ -23,7 +23,7 @@ from sklearn.model_selection import StratifiedGroupKFold  # noqa: E402
 from sklearn.pipeline import make_pipeline  # noqa: E402
 from sklearn.preprocessing import StandardScaler  # noqa: E402
 
-from classifier import BACKBONE, MODEL_PATH, NAMED, ROOT, decide, unit  # noqa: E402
+from classifier import BACKBONE, MODEL_PATH, NAMED, ROOT, decide, join, unit  # noqa: E402
 from data import choose  # noqa: E402
 from embed import saved  # noqa: E402
 
@@ -92,12 +92,13 @@ def summary(r, group):
 
 def main():
     warnings.filterwarnings("ignore")
-    x = saved(BACKBONE)
+    each = [saved(name) for name in BACKBONE.split("+")]
     d = choose()
-    d = d[d["photo"].isin(set(x))].reset_index(drop=True)
-    X, y = unit(np.stack([x[p] for p in d["photo"]])), d["label"].values.astype(str)
+    d = d[d["photo"].isin(set.intersection(*map(set, each)))].reset_index(drop=True)
+    rows = [np.stack([x[p] for p in d["photo"]]) for x in each]
+    X, y = join(rows), d["label"].values.astype(str)
     w = (1 / d.groupby("case_id")["photo"].transform("size")).values        # each case counts once
-    groups = make_groups(X, d["case_id"])
+    groups = make_groups(unit(rows[0]), d["case_id"])       # SAME_PHOTO was chosen for the first model
     print(d.groupby(["role", "label"]).size().to_string(), "\ncases:", d["case_id"].nunique(), "groups:", len(set(groups)),
           "largest:", np.bincount(groups).max(), "photos")
 

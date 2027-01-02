@@ -1,0 +1,99 @@
+{
+  "basics": {
+    "tab": "Not sure",
+    "title": "A gentle routine for any skin",
+    "intro": "Simple steps that suit most skin while you find out more. Add nothing stronger until you know what it is.",
+    "groups": [
+      ["Morning", [
+        { "do": "Wash gently", "how": "Use lukewarm water and a mild cleanser. Do not scrub.", "look": ["soap-free cleanser", "fragrance-free cleanser"] },
+        { "do": "Moisturise", "how": "Smooth it on while your skin is still a little damp.", "look": ["glycerin", "ceramides", "petrolatum"] },
+        { "do": "Protect from the sun", "how": "Put it on any skin that is not covered. Reapply every two hours outdoors.", "look": ["broad-spectrum sunscreen, SPF 30 or higher"] }
+      ]],
+      ["Evening", [
+        { "do": "Wash gently", "how": "Take off make-up and sunscreen first.", "look": ["soap-free cleanser"] },
+        { "do": "Moisturise again", "how": "Use more where your skin feels dry.", "look": ["glycerin", "ceramides", "petrolatum"] }
+      ]]
+    ],
+    "skip": ["Scrubs, strong acids and bleaching products", "Starting several new products at once"],
+    "pharmacist": "Show them the area, or your photo. They can often tell you what to try first.",
+    "doctor": "See a doctor if it has not improved after about two weeks, keeps coming back or is getting worse.",
+    "sources": [["NHS: emollients", "https://www.nhs.uk/tests-and-treatments/emollients/"], ["American Academy of Dermatology: sunscreen and dark spots", "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/fade-dark-spots"]]
+  },
+  "eczema_dermatitis": {
+    "tab": "Eczema or dermatitis",
+    "title": "Care for dry, itchy or irritated skin",
+    "intro": "Moisturising often and removing what irritates your skin matter most.",
+    "groups": [
+      ["Every day", [
+        { "do": "Wash without soap", "how": "Use an emollient or a soap substitute with warm water instead.", "look": ["emollient wash", "soap substitute"] },
+        { "do": "Moisturise at least twice a day", "how": "More often is fine. Take it from the pot with a clean spoon, not your fingers.", "look": ["fragrance-free emollient", "petrolatum", "glycerin"] },
+        { "do": "Look for the trigger", "how": "Think about new soaps, detergents, cosmetics, metals or fabrics. Stop one and see if it helps.", "look": [] },
+        { "do": "Protect your hands", "how": "Wear gloves for cleaning and washing up, with breaks so your hands do not sweat.", "look": ["gloves"] }
+      ]]
+    ],
+    "skip": ["Scratching", "Aqueous cream, which can irritate eczema", "Perfumed products", "Naked flames near skin or clothes with emollient on them, as they can catch fire"],
+    "pharmacist": "They can recommend an emollient, and say if a mild treatment cream is right for you. Do not buy steroid creams without advice.",
+    "doctor": "See a doctor soon if it is blistered, crusty, leaking, painful, swollen or hot, or if you feel unwell. It may be infected.",
+    "sources": [["NHS: atopic eczema", "https://www.nhs.uk/conditions/atopic-eczema/"], ["NHS: contact dermatitis", "https://www.nhs.uk/conditions/contact-dermatitis/"], ["NHS: emollients", "https://www.nhs.uk/tests-and-treatments/emollients/"]]
+  },
+  "urticaria": {
+    "tab": "Hives",
+    "title": "Care for hives",
+    "intro": "Hives usually settle within a few days.",
+    "groups": [
+      ["While you have them", [
+        { "do": "Ask about an antihistamine", "how": "A pharmacist can say which one suits you. Tell them about other medicines, long-term conditions, or if it is for a child.", "look": ["antihistamine, from a pharmacist"] },
+        { "do": "Keep your skin cool and uncovered", "how": "Heat, sweat and tight or itchy clothes can set hives off.", "look": ["loose clothing"] }
+      ]],
+      ["To stop them coming back", [
+        { "do": "Write down what came before", "how": "Note foods, medicines, insect bites, plants, animals, heat or cold, then avoid what keeps showing up.", "look": [] }
+      ]]
+    ],
+    "skip": ["Anything you think set it off", "Stopping a prescribed medicine without asking your doctor"],
+    "pharmacist": "Ask about antihistamines. They do not suit everyone.",
+    "doctor": "See a doctor if it has not improved after 2 days, is spreading or keeps coming back. Get emergency help straight away for swelling of the lips, mouth, tongue or throat, trouble breathing or swallowing, or fainting.",
+    "sources": [["NHS: hives", "https://www.nhs.uk/conditions/hives/"]]
+  },
+  "breakouts": {
+    "tab": "Breakouts",
+    "title": "Care for breakouts",
+    "intro": "Be gentle, and try one treatment at a time.",
+    "groups": [
+      ["Morning", [
+        { "do": "Wash gently", "how": "Twice a day is enough. Scrubbing makes breakouts worse.", "look": ["gentle cleanser"] },
+        { "do": "Moisturise lightly", "how": "Choose products that will not clog pores.", "look": ["non-comedogenic moisturiser", "oil-free moisturiser"] },
+        { "do": "Protect from the sun", "how": "This also helps stop the marks that spots leave behind from darkening.", "look": ["non-comedogenic sunscreen, SPF 30 or higher"] }
+      ]],
+      ["Evening", [
+        { "do": "Take off make-up, then wash", "how": "Use the same gentle cleanser.", "look": ["gentle cleanser"] },
+        { "do": "Try one spot treatment", "how": "Follow the pack. Leave this step out if your skin is dry, cracked or very itchy, as it may not be a breakout.", "look": ["benzoyl peroxide", "salicylic acid"], "active": true }
+      ]]
+    ],
+    "skip": ["Picking or squeezing, which can scar", "Scrubs", "Shaving or waxing over bumps caused by hair removal"],
+    "pharmacist": "They can suggest a treatment and how strong it should be.",
+    "doctor": "See a doctor if spots are deep, painful, scarring or look infected, if your own treatment is not working, or if it is getting you down.",
+    "sources": [["NHS: acne", "https://www.nhs.uk/conditions/acne/"], ["DermNet: folliculitis", "https://dermnetnz.org/topics/folliculitis"]]
+  },
+  "marks": {
+    "tab": "Dark marks",
+    "title": "Care for fading dark marks",
+    "intro": "Sun protection matters most. A mark a few shades darker than your skin often takes 6 to 12 months to fade, and deeper ones can take years.",
+    "warning": "This is for flat marks left by spots, rashes or injuries. If it is a mole, or a spot that is growing, changing or bleeding, see a doctor first.",
+    "groups": [
+      ["Morning", [
+        { "do": "Wash gently", "how": "Irritated skin can leave new marks.", "look": ["gentle cleanser"] },
+        { "do": "Moisturise", "how": "Keep it simple and fragrance-free.", "look": ["glycerin", "ceramides"] },
+        { "do": "Put on tinted sunscreen", "how": "The tint helps block visible light, which also darkens marks. Reapply every two hours outdoors.", "look": ["tinted sunscreen with iron oxide, SPF 30 or higher"] }
+      ]],
+      ["Evening", [
+        { "do": "Wash gently", "how": "Take off all your sunscreen.", "look": ["gentle cleanser"] },
+        { "do": "Try one fading ingredient", "how": "Use only one at a time. Stop if it burns or stings.", "look": ["azelaic acid", "vitamin C", "kojic acid", "glycolic acid"], "active": true },
+        { "do": "Moisturise", "how": "This helps keep irritation down.", "look": ["glycerin", "ceramides"] }
+      ]]
+    ],
+    "skip": ["Picking at spots", "Creams that promise fast whitening, or have no full ingredient list", "Household bleach on your skin"],
+    "pharmacist": "Ask which fading ingredient suits you, and whether anything you already use could be causing irritation.",
+    "doctor": "See a doctor if marks keep appearing, are getting darker, or have not changed after several months.",
+    "sources": [["American Academy of Dermatology: fading dark spots", "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/fade-dark-spots"], ["DermNet: dark marks after inflammation", "https://dermnetnz.org/topics/postinflammatory-hyperpigmentation"]]
+  }
+}

@@ -14,21 +14,30 @@ from data import DATA, choose
 TIMM = {
     "resnet50": "resnet50",
     "dinov3_s": "vit_small_patch16_dinov3.lvd1689m",
+    "dinov3_b": "vit_base_patch16_dinov3.lvd1689m",
     "siglip2_b": "vit_base_patch16_siglip_224.v2_webli",
 }
 
 
 @lru_cache(maxsize=1)
 def load(name):
-    """Return a function that takes a list of PIL images and gives one row of numbers for each."""
+    """Return a function that takes a list of PIL images and gives one row of numbers for each.
+
+    With patches=True it also gives the numbers for each small square of each image. The DINOv3 row is
+    exactly the average of its squares, which is what lets classifier.py say how much each one counted.
+    """
     import torch
     import timm
     net = timm.create_model(TIMM[name], pretrained=True, num_classes=0).eval()
     transform = timm.data.create_transform(**timm.data.resolve_data_config({}, model=net))
 
-    def run(images):
+    def run(images, patches=False):
         with torch.inference_mode():
-            return net(torch.stack([transform(i) for i in images])).numpy()
+            x = torch.stack([transform(i) for i in images])
+            if not patches:
+                return net(x).numpy()
+            tokens = net.forward_features(x)
+            return net.forward_head(tokens).numpy(), tokens[:, net.num_prefix_tokens:].numpy()
     return run
 
 

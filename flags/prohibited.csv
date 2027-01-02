@@ -1,5 +1,25 @@
-ingredient,aliases,tier,reason,source_url
-mercury,mercurous chloride;calomel;mercuric chloride;ammoniated mercury;mercuric iodide,prohibited,Toxic and prohibited in cosmetics,https://nafdac.gov.ng/?p=8368
-hydroquinone,quinol;p-dihydroxybenzene,prohibited,Prohibited in skincare cosmetics per NAFDAC (check the current rule),https://nafdac.gov.ng/?p=8368
-clobetasol propionate,clobetasol,prohibited,Potent corticosteroid and a drug not a cosmetic ingredient,https://www.gov.uk/product-safety-alerts-reports-recalls/product-safety-report-skin-nourish-body-lotion-2508-0200c
-betamethasone,betamethasone dipropionate,advisory,NAFDAC advises avoiding this potent steroid,https://www.pulse.ng/story/popular-soaps-and-lotions-banned-in-nigeria-2024072623465685114
+ingredient,aliases,tier,reason,source_url,checked
+mercury,mercurous chloride;calomel;mercuric chloride;ammoniated mercury;mercuric iodide;mercuric;mercurous;mercurio,prohibited,Toxic and prohibited in cosmetics,https://nafdac.gov.ng/?p=8368,
+hydroquinone,"quinol;p-dihydroxybenzene;1,4-dihydroxybenzene;1,4-benzenediol",prohibited,Prohibited in skincare cosmetics per NAFDAC (check the current rule),https://nafdac.gov.ng/?p=8368,
+clobetasol propionate,clobetasol,prohibited,A strong steroid medicine. Prohibited in cosmetics,https://www.gov.uk/product-safety-alerts-reports-recalls/product-safety-report-irodis-bb-clear-skin-lightening-cream-2312-0035,2027-01-01
+betamethasone,betamethasone dipropionate;betamethasone valerate,prohibited,A strong steroid medicine. Corticosteroids are prohibited in cosmetics,https://www.gov.uk/product-safety-alerts-reports-recalls/product-safety-report-swp-plus-skin-whitening-body-lotion-2301-0118,2027-01-01
+halobetasol propionate,halobetasol;ulobetasol,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+clobetasone butyrate,clobetasone,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+fluocinonide,,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+fluocinolone acetonide,fluocinolone,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+fluticasone,fluticasone propionate,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+mometasone,mometasone furoate,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+dexamethasone,,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+triamcinolone,triamcinolone acetonide,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+diflorasone,,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+diflucortolone,,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+desoximetasone,desoxymethasone,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+halcinonide,,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+desonide,,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+beclomethasone,beclometasone,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+prednisolone,methylprednisolone,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+prednisone,,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+hydrocortisone,,prohibited,A steroid medicine. EU rules ban all corticosteroids in cosmetics (Annex II entry 300),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+tretinoin,retinoic acid;isotretinoin,prohibited,A prescription-strength vitamin A medicine. Banned in cosmetics in the EU (Annex II entry 375),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+monobenzone,4-benzyloxyphenol,prohibited,Banned in cosmetics in the EU (Annex II entry 178),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01
+lead compounds,lead acetate;lead carbonate;lead oxide,prohibited,Lead is toxic. Banned in cosmetics in the EU (Annex II entry 289),https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02009R1223-20240424,2027-01-01

@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Camera from "./Camera.jsx";
 
-export async function send(path, body) {
-  const json = !(body instanceof FormData);
+export async function send(path, body, method = "POST") {
+  const json = body && !(body instanceof FormData);
   let r;
   try {
     r = await fetch(`/api/${path}`, {
-      method: "POST",
+      method,
       body: json ? JSON.stringify(body) : body,
       headers: json ? { "Content-Type": "application/json" } : undefined,
     });
@@ -14,7 +14,7 @@ export async function send(path, body) {
     throw new Error("Could not reach the app. Check that it is running, then try again.");
   }
   const data = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(typeof data?.detail === "string" ? data.detail : "Something went wrong. Please try again.");
+  if (!r.ok) throw Object.assign(new Error(typeof data?.detail === "string" ? data.detail : "Something went wrong. Please try again."), { status: r.status });
   return data;
 }
 

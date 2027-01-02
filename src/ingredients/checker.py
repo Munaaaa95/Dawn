@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
@@ -17,6 +18,7 @@ from vlm_reader import PROMPT_ALL, VLMError, read_label
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 FALLBACK_MODEL = "particle-ai/particle-1:free"      # used when the model in .env is unavailable
+ONLINE_SECONDS = 75      # after this long, stop trying the online models and read the photo here
 
 MESSAGES = {
     "flagged": "Contains a listed flagged ingredient.",
@@ -82,22 +84,35 @@ def easyocr_model():
 def read_photo(photo, offline=False, **kw):
     """Try the model in .env, then the fallback model, then EasyOCR on this computer."""
     if not offline:
+        stop = time.monotonic() + ONLINE_SECONDS
         for wait in (0, 4, 10):                      # free models are often busy for a few seconds
             time.sleep(wait)
+            again = False
             for model in (None, FALLBACK_MODEL):
+                left = stop - time.monotonic()
+                if left < 5:
+                    break
                 try:
-                    return read_label(photo, model=model, timeout=60, **kw)
-                except VLMError:
-                    continue
+                    return read_label(photo, model=model, timeout=min(60, left), **kw)
+                except VLMError as e:
+                    again = again or e.retry
+            if not again:
+                break
     with ocr_lock:
-        text = "\n".join(easyocr_model().readtext(str(photo), detail=0, paragraph=True))
+        # looking for text at 1280 px instead of full size takes about a third less time, and read as many
+        # words on the 4 real labels compared; smaller sizes began to lose words
+        text = "\n".join(easyocr_model().readtext(str(photo), detail=0, paragraph=True, canvas_size=1280))
     return {"text": text, "model": "easyocr"}
 
 
 def check_product(photo, package=(), avoid=(), offline=False, read=read_photo):
     index = load_flags(ROOT / "flags" / "prohibited.csv")
     vocab = load_vocab(ROOT / "flags" / "common_ingredients.txt")
-    r = read(photo, offline=offline)
+    # online readings run side by side, so extra photos add little waiting; EasyOCR still takes turns
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        main = pool.submit(read, photo, offline=offline)
+        rest = [pool.submit(read, p, offline=offline, prompt=PROMPT_ALL) for p in package]
+        r, pack = main.result(), [job.result()["text"] for job in rest]
     text = r["text"]
     if text.strip().rstrip(".").upper() == "NO INGREDIENT LIST":
         result = {"status": "no_ingredient_list", "readability": 0.0, "hits": []}
@@ -108,7 +123,6 @@ def check_product(photo, package=(), avoid=(), offline=False, read=read_photo):
     if r["model"] == "easyocr" and not offline:
         result["notes"].append("The online reader was busy, so a weaker offline reader was used. Try again later.")
     if package:
-        pack = [read(p, offline=offline, prompt=PROMPT_ALL)["text"] for p in package]
         result["packaging"] = packaging_warnings("\n".join([text, *pack]))
     return result
 

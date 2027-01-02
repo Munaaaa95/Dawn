@@ -36,7 +36,7 @@ Needs Python 3.12 and Node 24, with the Python packages installed in `.venv`
 ```
 # once, to make the classifier (needs data/scin_meta and data/scin_classes.csv from src/notebooks1.ipynb)
 python src/classifier/data.py       # downloads about 4 GB of SCIN photos
-python src/classifier/embed.py dinov3_s --roles core extra_photo extra_case other
+python src/classifier/embed.py dinov3_s dinov3_b --roles core extra_photo extra_case other
 python src/classifier/train.py
 
 cd web
@@ -46,8 +46,26 @@ npm start                           # http://localhost:3000, also starts the Pyt
 ```
 Every tool takes an uploaded photo or one from the camera (front camera first, with a
 switch button). Browsers allow the camera only on `localhost` or an https address.
+
+To use Dawn on a phone, connect the phone to the same Wi-Fi and run `npm run phone` instead of
+`npm start`. It prints an https address to open. The phone warns about the certificate the first
+time, because this computer makes its own. Anyone on that Wi-Fi can open Dawn while it runs, so
+use a network you trust. If the phone cannot connect, allow Node.js through the computer's firewall
+for private networks.
+
 The website is React, served by Node (`web/`). The API is Python (`src/api/main.py`).
-Photos are not stored, and tracker scores stay in the browser.
+Skin check and product photos are never stored. Mark tracker scores stay in the browser, and can be
+backed up to a file, unless the person signs in.
+
+**Care routines** (`web/src/routines.json`) appear after a skin check, after a flagged product and in
+the mark tracker. They suggest kinds of product, never brands, and each lists its sources (read on
+2 January 2027). They have not been reviewed by a dermatologist.
+
+**Accounts** are optional and keep mark photos, so an old one can be compared with a new one
+(`src/api/accounts.py`). Everything is in `data/app`, which git ignores. Passwords are stored
+scrambled (scrypt) and cannot be reset. Photos have their location data removed but are **not
+encrypted**. Each person can download or delete everything they have saved. Before offering this to
+other people, check the Nigeria Data Protection Act: skin photos are sensitive health data.
 
 ## Command line
 ```
@@ -92,16 +110,20 @@ not. Tested on 3,003 cases, one photo each, with 95% intervals:
 
 | Group | Photos given a name | Right when named |
 |---|---|---|
-| All | 7.5% | 55% [49, 61] |
-| Light, MST 1-3 | 8.4% | 58% [51, 64] |
-| Medium-dark, MST 4-10 | 5.4% | 45% [32, 58] |
+| All | 8.9% | 57% [52, 63] |
+| Light, MST 1-3 | 10.2% | 60% [54, 66] |
+| Medium-dark, MST 4-10 | 5.6% | 48% [36, 59] |
 
-- It finds 11% of eczema, urticaria and breakouts cases, and wrongly names 4% of other
+The app uses DINOv3 small and base together. With small alone, it named 7.5% and was right 55% of
+the time [49, 61]. The gain is small. In one round on the same photos, log loss fell by 0.010
+[0.002, 0.019]; base alone was no better than small.
+
+- It finds 14% of eczema, urticaria and breakouts cases, and wrongly names 5% of other
   conditions. Everything else is "not sure".
 - Nearly all named answers are eczema or dermatitis. Urticaria and breakouts were named
   too rarely to measure, so the app shows the overall rate for them.
 - Its confidence is close to the truth (`results/classifier_calibration.csv`): answers
-  given 40% to 50% confidence were right 47% of the time.
+  given 40% to 50% confidence were right 43% of the time.
 - Results are lower for medium-dark skin. The intervals overlap, so a real gap is
   possible but not shown.
 - Photos very unlike the training photos are turned away: all 47 label images tried were.
@@ -163,7 +185,10 @@ rather than a mark, so that result is withdrawn.
 - **Ingredient checker:**
   - Only ingredients printed on the label can be seen, and sunscreen labels may
     list actives only.
-  - The flag list covers four substances and their aliases.
+  - The flag list covers 24 substances and their other names: mercury, hydroquinone, 19 steroids,
+    tretinoin, monobenzone and lead compounds. Other harmful substances are not checked.
+  - Most entries rest on EU and UK cosmetics rules. The NAFDAC pages behind mercury and hydroquinone
+    could not be opened on 1 January 2027, so those two have no `checked` date in `flags/prohibited.csv`.
   - The free vision model is often busy. The app then falls back to EasyOCR, which is
     English-only and weaker.
   - A vision model can fill in words it did not see, although it is told not to.

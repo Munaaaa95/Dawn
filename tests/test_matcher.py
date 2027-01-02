@@ -39,6 +39,26 @@ CASES = [
     # plain matches
     ("Aqua, Hydroqinone, Parfum", {"hydroquinone"}),
     ("Aqua Mercurous Chloride Glycerin", {"mercury"}),
+    # steroids and other banned substances
+    ("Aqua, Mometasone Furoate, Urea", {"mometasone"}),
+    ("Aqua, Dexamethas0ne, Urea", {"dexamethasone"}),
+    ("Aqua Glycerin Triamcinolone Acetonide Parfum", {"triamcinolone"}),
+    ("Aqua, Ulobetasol, Urea", {"halobetasol propionate"}),
+    ("Aqua, Mercurio, Urea", {"mercury"}),
+    ("Aqua, Tretinoin 0.05%, Urea", {"tretinoin"}),
+    ("Aqua, Retinoic Acid, Urea", {"tretinoin"}),
+    ("Hydrocortisone-free. Ingredients: Aqua, Urea", set()),
+    # names that are nearly the same must not be mistaken for each other
+    ("Aqua, Clobetasone Butyrate, Urea", {"clobetasone butyrate"}),
+    ("Aqua, Halobetasol Propionate, Urea", {"halobetasol propionate"}),
+    ("Aqua, Clobetasone Butyrate, Clobetasol Propionate", {"clobetasone butyrate", "clobetasol propionate"}),
+    ("Aqua, Fluocinonide, Urea", {"fluocinonide"}),
+    ("Aqua, Fluocinolone Acetonide, Urea", {"fluocinolone acetonide"}),
+    # ordinary ingredients that contain or resemble a flagged name
+    ("Aqua, Glycyrrhetinic Acid, Tert-Butylhydroquinone, t-Butyl Hydroquinone, TBHQ", set()),
+    ("Aqua, Tert-Butylhydroquinone, Hydroquinone", {"hydroquinone"}),
+    ("Aqua, Retinol, Retinal, Retinyl Palmitate, Hydroxypinacolone Retinoate, Mercurialis Annua Extract", set()),
+    ("Aqua, Tocopheryl Acetate, Linalyl Acetate, Calcium Carbonate. May lead to irritation", set()),
     # safe ingredients, including ones that look like flagged names
     ("Aqua, 8-Hydroxyquinoline, Quinoline Yellow, Bethanechol, Caramel", set()),
     ("""Aqua, Glycerin, Niacinamide, Panthenol, Tocopherol, Phenoxyethanol,
@@ -56,6 +76,25 @@ class TestCheckAll(unittest.TestCase):
         for text, expected in CASES:
             with self.subTest(text=text):
                 self.assertEqual({h["flag"] for h in check_all(text, INDEX)}, expected)
+
+
+class TestFlagList(unittest.TestCase):
+    def test_every_name_finds_its_own_row(self):
+        for name, row in INDEX.items():
+            for text in (f"Aqua, {name}, Urea", f"Aqua Glycerin {name} Dimethicone"):
+                with self.subTest(text=text):
+                    self.assertEqual({h["flag"] for h in check_all(text, INDEX)}, {row["ingredient"]})
+
+    def test_every_row_has_a_source(self):
+        for row in INDEX.values():
+            with self.subTest(row=row["ingredient"]):
+                self.assertIn(row["tier"], ("prohibited", "advisory"))
+                self.assertTrue(row["reason"] and row["source_url"].startswith("https://"))
+
+    def test_common_ingredients_are_not_flagged(self):
+        for line in (ROOT / "flags" / "common_ingredients.txt").read_text(encoding="utf-8").splitlines():
+            with self.subTest(line=line):
+                self.assertEqual(check_all(f"Aqua, {line}, Urea", INDEX), [])
 
 
 class TestScanLabel(unittest.TestCase):

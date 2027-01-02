@@ -1,9 +1,12 @@
 import sys
 import unittest
 from pathlib import Path
+from threading import Barrier
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "ingredients"))
 
+import checker
 from checker import avoid_hits, check_product, packaging_warnings
 
 CLEAN = "INGREDIENTS: Aqua, Glycerin, Niacinamide, Cetearyl Alcohol, Dimethicone, Citric Acid, Methylparaben, Parfum"
@@ -21,6 +24,15 @@ class TestProduct(unittest.TestCase):
         self.assertEqual(r["status"], "no_flags_found")
         self.assertIn("No listed flagged ingredient found", r["message"])
         self.assertIn("does not mean", r["message"])
+
+    def test_photos_are_read_side_by_side(self):
+        together = Barrier(3, timeout=5)        # fails unless all three readings are running at once
+
+        def read(photo, offline=False, prompt=None):
+            together.wait()
+            return {"text": "NAFDAC REG NO: 02-3456" if prompt else CLEAN, "model": "fake"}
+        r = check_product("list.jpg", package=["a.jpg", "b.jpg"], read=read)
+        self.assertEqual((r["status"], r["packaging"]), ("no_flags_found", []))
 
     def test_no_list_in_photo(self):
         self.assertEqual(product("NO INGREDIENT LIST")["status"], "no_ingredient_list")
@@ -41,6 +53,30 @@ class TestProduct(unittest.TestCase):
         self.assertEqual(found("glycerine"), {"glycerin"})
         self.assertEqual(found("lanolin", ""), set())
         self.assertEqual({h["found"] for h in avoid_hits("Ingredients: Aqua, Ethylhexylglycerin", ["glycerin"])}, set())
+
+
+class TestReadPhoto(unittest.TestCase):
+    """How long to keep trying the online reader before reading the photo on this computer."""
+
+    def read(self, *answers):
+        ocr = mock.Mock(**{"readtext.return_value": ["Aqua"]})
+        with (mock.patch.object(checker, "read_label", side_effect=list(answers)) as online,
+              mock.patch.object(checker, "easyocr_model", return_value=ocr),
+              mock.patch.object(checker.time, "sleep") as sleep):
+            return checker.read_photo("x.jpg")["model"], online.call_count, sum(c.args[0] for c in sleep.call_args_list)
+
+    def test_no_waiting_when_trying_again_cannot_help(self):
+        no = checker.VLMError("no key", retry=False)
+        self.assertEqual(self.read(no, no), ("easyocr", 2, 0))
+
+    def test_busy_reader_is_tried_again(self):
+        busy = checker.VLMError("HTTP 429")
+        self.assertEqual(self.read(busy, busy, {"text": "Aqua", "model": "m"}), ("m", 3, 4))
+        self.assertEqual(self.read(*[busy] * 6), ("easyocr", 6, 14))
+
+    def test_gives_up_when_time_is_over(self):
+        with mock.patch.object(checker, "ONLINE_SECONDS", 0):
+            self.assertEqual(self.read(), ("easyocr", 0, 0))
 
 
 class TestPackaging(unittest.TestCase):

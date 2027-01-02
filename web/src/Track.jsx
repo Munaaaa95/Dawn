@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import Progress, { pct } from "./Progress.jsx";
 import { Busy, Panel, PhotoInput, Problem, send, stageOf, useRequest } from "./shared.jsx";
 
 const STORE = "dawn.scores";
@@ -13,8 +14,6 @@ const today = () => {
   const d = new Date();
   return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
-const pct = (v) => `${Math.round(v * 100)}%`;
-const nice = (iso) => new Date(`${iso}T12:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const clamp = (v) => Math.min(0.999, Math.max(0, v));
 
 function Picker({ url, spot, radius, outline, onSpot }) {
@@ -50,113 +49,17 @@ function Picker({ url, spot, radius, outline, onSpot }) {
   );
 }
 
-function Chart({ rows }) {
-  const W = 560, H = 220, L = 44, R = 16, T = 14, B = 34;
-  const times = rows.map((r) => Date.parse(r.date));
-  const [t0, t1] = [Math.min(...times), Math.max(...times)];
-  const top = Math.max(0.2, Math.ceil(Math.max(...rows.map((r) => r.contrast)) * 10) / 10);
-  const x = (t) => (t1 === t0 ? (L + W - R) / 2 : L + 10 + ((t - t0) / (t1 - t0)) * (W - L - R - 20));
-  const y = (v) => H - B - (v / top) * (H - T - B);
-  return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Darkness of the mark over time. The same numbers are in the list below.">
-      {[0, top / 2, top].map((v) => (
-        <g key={v}>
-          <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} />
-          <text x={L - 8} y={y(v) + 4} textAnchor="end">{pct(v)}</text>
-        </g>
-      ))}
-      <polyline points={rows.map((r, i) => `${x(times[i])},${y(r.contrast)}`).join(" ")} />
-      {rows.map((r, i) => (
-        <circle key={r.id} cx={x(times[i])} cy={y(r.contrast)} r="5"><title>{`${nice(r.date)}: ${pct(r.contrast)}`}</title></circle>
-      ))}
-      <text x={x(t0)} y={H - 10} textAnchor={t1 === t0 ? "middle" : "start"}>{nice(rows[0].date)}</text>
-      {t1 !== t0 && <text x={W - R} y={H - 10} textAnchor="end">{nice(rows.at(-1).date)}</text>}
-    </svg>
-  );
-}
-
-function trendText(t) {
-  if (t.direction === "not_enough_photos")
-    return ["Keep going", `Add photos from ${t.needed} more ${t.needed === 1 ? "day" : "days"} to see a trend.`];
-  const amount = `${Math.abs(Math.round(t.change * 100))}% over ${t.days} days`;
-  return {
-    fading: ["Looks like it is fading", `About ${amount}, compared with the skin around it.`],
-    darkening: ["Looks like it is getting darker", `About ${amount}. If you are using a treatment, ask a doctor or pharmacist about it.`],
-    no_clear_change: ["No clear change yet", "Your scores have changed too little, or go up and down too much, to say."],
-  }[t.direction];
-}
-
-function History({ scores, onDelete }) {
-  const marks = useMemo(() => [...new Set(scores.map((s) => s.mark))], [scores]);
-  const [chosen, setChosen] = useState(null);
-  const mark = marks.includes(chosen) ? chosen : scores.at(-1)?.mark;
-  const rows = useMemo(
-    () => scores.filter((s) => s.mark === mark).sort((a, b) => a.date.localeCompare(b.date)),
-    [scores, mark],
-  );
-  const [trend, setTrend] = useState(null);
-  const [error, setError] = useState(null);
-  useEffect(() => {
-    if (!rows.length) return;
-    let live = true;
-    setTrend(null);
-    setError(null);
-    send("track/trend", rows.map(({ date, contrast }) => ({ date, contrast })))
-      .then((t) => live && setTrend(t))
-      .catch((e) => live && setError(e.message));
-    return () => {
-      live = false;
-    };
-  }, [rows]);
-
-  if (!rows.length)
-    return (
-      <div className="none">
-        <h2>No scores yet</h2>
-        <p>Measure a mark and save its score. Your progress will build up here.</p>
-        <a className="main" href="#/track">Measure a mark</a>
-      </div>
-    );
-  const [title, text] = trend ? trendText(trend) : ["", ""];
-  return (
-    <div className="progress">
-      {marks.length > 1 && (
-        <div className="marks" role="group" aria-label="Choose a mark">
-          {marks.map((m) => <button key={m} aria-pressed={m === mark} onClick={() => setChosen(m)}>{m}</button>)}
-        </div>
-      )}
-      <div className="progress-grid">
-        <section className="record">
-          <h2>{mark}</h2>
-          <p className="fine">How much darker the mark is than the skin around it</p>
-          <Chart rows={rows} />
-        </section>
-        <section>
-          <div aria-live="polite" className="trend">
-            <Problem>{error}</Problem>
-            {trend && <><h3>{title}</h3><p>{text}</p></>}
-          </div>
-          <ul className="scores">
-            {rows.toReversed().map((r) => (
-              <li key={r.id}>
-                <span>{nice(r.date)}</span>
-                <b>{pct(r.contrast)}</b>
-                <button onClick={() => onDelete(r.id)} aria-label={`Delete the score from ${nice(r.date)}`}>Delete</button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-    </div>
-  );
-}
-
-export default function Track({ view }) {
+export default function Track({ view, account, onAccount }) {
   const progress = view === "progress";
   const [file, setFile] = useState(null);
   const [spot, setSpot] = useState(null);
   const [radius, setRadius] = useState(0.04);
-  const [scores, setScores] = useState(load);
+  const [local, setLocal] = useState(load); // scores kept in this browser
+  const [mine, setMine] = useState(null); // scores and photos kept in the account
+  const [keep, setKeep] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState(null);
+  const scores = (account ? mine : local) || [];
   const [mark, setMark] = useState(() => load().at(-1)?.mark || "");
   const [date, setDate] = useState(today);
   const request = useRequest();
@@ -164,8 +67,17 @@ export default function Track({ view }) {
 
   const store = (next) => {
     localStorage.setItem(STORE, JSON.stringify(next));
-    setScores(next);
+    setLocal(next);
   };
+  const fail = (e) => {
+    if (e.status === 401) onAccount(null); // signed out somewhere else, or after 30 days
+    setProblem(e.message);
+  };
+  const refresh = () => send("entries", null, "GET").then(setMine);
+  useEffect(() => {
+    setMine(null);
+    if (account) refresh().catch(fail);
+  }, [account]);
   const change = (set) => (v) => {
     set(v);
     reset();
@@ -178,9 +90,55 @@ export default function Track({ view }) {
     body.append("radius", radius);
     run("track/score", body);
   };
-  const save = (e) => {
+  // adds scores without photos and says how many were new
+  const add = async (found) => {
+    if (account) {
+      const { added } = await send("entries/scores", found);
+      await refresh();
+      return added;
+    }
+    const key = (s) => `${s.date} ${s.contrast.toFixed(6)} ${s.mark}`;
+    const have = new Set(local.map(key));
+    const fresh = found.filter((s) => !have.has(key(s)) && have.add(key(s)));
+    store([...local, ...fresh.map((s) => ({ ...s, id: crypto.randomUUID() }))]);
+    return fresh.length;
+  };
+  const remove = async (id) => {
+    if (!account) return store(local.filter((s) => s.id !== id));
+    setProblem(null);
+    try {
+      await send(`entries/${id}`, null, "DELETE");
+      await refresh();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const move = async () => {
+    setProblem(null);
+    try {
+      await add(local.map(({ mark, date, contrast }) => ({ mark, date, contrast })));
+      store([]);
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const save = async (e) => {
     e.preventDefault();
-    store([...scores, { id: crypto.randomUUID(), mark: mark.trim(), date, contrast: data.contrast }]);
+    setSaving(true);
+    setProblem(null);
+    try {
+      if (account && keep) {
+        const body = new FormData();
+        Object.entries({ photo: file, ...spot, radius, mark: mark.trim(), date }).forEach(([k, v]) => body.append(k, v));
+        await send("entries", body);
+        await refresh();
+      } else if (account) await add([{ mark: mark.trim(), date, contrast: data.contrast }]);
+      else store([...local, { id: crypto.randomUUID(), mark: mark.trim(), date, contrast: data.contrast }]);
+    } catch (e) {
+      return fail(e);
+    } finally {
+      setSaving(false);
+    }
     setFile(null);
     setSpot(null);
     setDate(today());
@@ -198,8 +156,20 @@ export default function Track({ view }) {
         <a href="#/track" aria-current={progress ? undefined : "page"}>Measure</a>
         <a href="#/track/progress" aria-current={progress ? "page" : undefined}>Progress</a>
       </nav>
+      {account !== undefined && (
+        <p className="who">
+          {account ? <>Signed in as <strong>{account}</strong>. <a href="#/account">Your account</a></> : <><a href="#/account">Sign in</a> to keep your photos and compare them over time.</>}
+        </p>
+      )}
+      <Problem>{problem}</Problem>
+      {account && local.length > 0 && (
+        <div className="note move">
+          <p>This browser has {local.length} {local.length === 1 ? "score" : "scores"} saved without an account.</p>
+          <button className="second" onClick={move}>Move to my account</button>
+        </div>
+      )}
       {progress ? (
-        <History scores={scores} onDelete={(id) => store(scores.filter((s) => s.id !== id))} />
+        account === undefined || (account && !mine) ? null : <Progress scores={scores} signedIn={!!account} onDelete={remove} onRestore={add} />
       ) : (
         <div className="work">
           <div>
@@ -239,7 +209,13 @@ export default function Track({ view }) {
                     Date of the photo
                     <input required type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} />
                   </label>
-                  <button className="main">Save score</button>
+                  {account && (
+                    <label className="check field">
+                      <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+                      <span>Keep this photo in my account, so I can compare it later</span>
+                    </label>
+                  )}
+                  <button className="main" disabled={saving}>{saving ? "Saving" : account && keep ? "Save photo and score" : "Save score"}</button>
                 </form>
               </>
             )}
@@ -259,7 +235,7 @@ export default function Track({ view }) {
                 </ul>
                 <Problem>{error}</Problem>
                 <button className="main" disabled={!spot} onClick={submit}>Measure mark</button>
-                <p className="fine">Your photo is not saved. Scores stay in this browser.</p>
+                <p className="fine">{account ? "Nothing is saved until you choose to save it." : "Your photo is not saved. Scores stay in this browser."}</p>
               </>
             )}
           </Panel>

@@ -16,4 +16,5 @@ scipy
 fastapi
 uvicorn
 python-multipart
+cryptography
 httpx
